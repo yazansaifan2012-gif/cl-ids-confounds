@@ -9,8 +9,17 @@ S5=N5; G={K:summ("timing_gran_K%d.csv"%K)[0] for K in [1,8]}; L={l:summ("timing_
 e=[(L[8].loc[m].pooled-G[8].loc[m].pooled).unstack(0)[BL].mean().mean() for m in D4]; chk("delay cost blocks",[max(e),min(e)],[-.55,-.62])
 f=[(L[4].loc[m].pooled-G[1].loc[m].pooled).unstack(0)[BL].mean().mean() for m in D4]; chk("8x updates",[min(f),max(f)],[-.04,.05])
 q=[(L[4].loc[m].pooled-G[1].loc[m].pooled).unstack(0)["Edge_IIoTset"].mean() for m in D4]; print("   Edge 8x:",np.round(q,3)); chk("Edge 3 of 4",[sorted(q)[1],sorted(q)[3]],[.13,.18])
-S5=N10; O={o:summ("order_%s.csv"%o)[0] for o in ["mixed","blocksbg","blocks"]}
+S5=N10; O={o:summ("order_%s.csv"%o)[0] for o in ["mixed","blocksbg","blocks","blocksbg_fix","blocks_fix"]}
 g={o:(O[o].loc["PWPAE-interleaved"].pooled-O[o].loc["PWPAE-fair"].pooled).unstack(0)[DS].mean() for o in O}
+chk("known: blocks",[g["blocks_fix"].min(),g["blocks_fix"].max(),g["blocks_fix"].mean()],[.45,.78,.60]); chk("known: background",[g["blocksbg_fix"].min(),g["blocksbg_fix"].max()],[.36,.74]); chk("known: UNSW/IoT/MQTT",[g["blocks_fix"][MX].min(),g["blocks_fix"][MX].max()],[.45,.72]); chk("known: without CICIDS2017",[g["blocks_fix"].drop("CICIDS2017").mean(),g["blocksbg_fix"].drop("CICIDS2017").mean()],[.63,.58])
+def D_(o,a,b,m): return (O[o].loc[a][m]-O[o].loc[b][m]).unstack(0)[DS]
+sg_=lambda x:[k for k in DS if abs(x[k].mean())>ci(x[k])]
+x=D_("blocksbg_fix","CADENCE-R","ARF","pooled").mean(); chk("known: R-ARF stream",[x.min(),x.max()],[.24,.69])
+x=D_("blocksbg_fix","CADENCE-H","CADENCE-R","pooled"); s_=sg_(x); chk("known: gate stream loss, 5 datasets",[len(s_),x[s_].mean().max(),x[s_].mean().min()],[5,-.15,-.20])
+x=D_("blocksbg_fix","CADENCE-H","CADENCE-R","f1_stage"); s_=sg_(x); chk("known: gate stage gain, 3 datasets",[len(s_),x[s_].mean().max()],[3,.08])
+x=D_("blocksbg_fix","CADENCE-R","CADENCE-B","pooled").mean(); chk("known: replay stream",[x.min(),x.max()],[.20,.60])
+for n_,o_ in [("blocks_fix",[.94,.98]),("blocksbg_fix",[.48,.66])]:
+    q_=pd.concat([pd.read_csv(Rr+"nochange_%s_%s.csv"%(n_,k)) for k in DS]); q_=q_[(q_.sampling=="balanced")&(q_.delay==1)].groupby("dataset").f1.mean(); y_=O[n_].loc["PWPAE-interleaved"].f1_stage.groupby("dataset").mean(); chk("known: no-change "+n_,[q_.min(),q_.max()],o_); chk("known: PWPAE immediate "+n_,[y_.min(),y_.max()],[.84,.93] if n_=="blocks_fix" else [.77,.90]); print("   no-change above PWPAE on all:",bool((q_>y_).all()))
 chk("mixed range/mean",[g["mixed"].min(),g["mixed"].max(),g["mixed"].mean()],[-.02,.03,.005]); chk("blocks range/mean",[g["blocks"].min(),g["blocks"].max(),g["blocks"].mean()],[.23,.70,.41]); chk("background range",[g["blocksbg"].min(),g["blocksbg"].max()],[.21,.44]); chk("UNSW/IoT/MQTT blocks",[g["blocks"][MX].min(),g["blocks"][MX].max()],[.28,.51])
 M={"balanced":summ("main_balanced_cm.csv")[0],"natural":summ("main_natural_cm.csv")[0]}; C={s:summ("chrono_%s.csv"%s)[0] for s in ["balanced","natural"]}
 fo=(M["balanced"].loc["PWPAE-interleaved"].pooled-M["balanced"].loc["PWPAE-fair"].pooled).unstack(0)[DS].mean(); chk("file-order timing mixed ds max",[fo[MX].max()],[.05]); print("   file order timing all:",fo.round(3).to_dict())

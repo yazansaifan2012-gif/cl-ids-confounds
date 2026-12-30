@@ -58,6 +58,18 @@ def synthetic_order(labels, order, seed):
     pos=np.r_[(np.arange(len(core))+.5)/len(core),r.random(len(ib))]
     return np.r_[core,ib][np.argsort(pos,kind="stable")],[c for c in cl if c!=bg[0]]
 
+def fixed_init_order(labels, order, seed, init_frac=0.45):
+    """Same initial set AND same evaluated records as order='mixed'; only the stream part is re-sequenced.
+    blocks_fix / blocksbg_fix use the class sequence that 'blocks' / 'blocksbg' draw from the same seed."""
+    y=np.asarray(labels).astype(str); p,_=synthetic_order(y,"mixed",seed); i1=int(len(y)*init_frac); st=p[i1:]
+    r=np.random.default_rng(70000+seed); cl=np.array(sorted(set(y))); cl=cl[r.permutation(len(cl))]; ys=y[st]
+    if order=="blocks_fix": q=np.concatenate([np.where(ys==c)[0] for c in cl]); return np.r_[p[:i1],st[q]],list(cl)
+    bg=[c for c in cl if c.strip().lower() in BENIGN]
+    if len(bg)!=1: raise ValueError("blocksbg_fix: expected exactly one benign class, found %s"%bg)
+    core=np.concatenate([np.where(ys==c)[0] for c in cl if c!=bg[0]]); ib=np.where(ys==bg[0])[0]
+    pos=np.r_[(np.arange(len(core))+.5)/len(core),r.random(len(ib))]
+    return np.r_[p[:i1],st[np.r_[core,ib][np.argsort(pos,kind="stable")]]],[c for c in cl if c!=bg[0]]
+
 def load_temporal(C, R, ds, seed, init_frac=0.45, order="file", time_col=None,
                   sampling="balanced", hist_frac=None):
     """Order-preserving balanced sample -> init (earliest) + ordered stream.
@@ -80,8 +92,9 @@ def load_temporal(C, R, ds, seed, init_frac=0.45, order="file", time_col=None,
     take=R._waterfill(cnt,budget) if sampling=="balanced" else _natural_take(cnt,budget)
     parts=[g.sample(n=min(take.get(str(c),2),len(g)),random_state=seed) for c,g in df.groupby(df[lab].astype(str),sort=False)]
     s=pd.concat(parts).sort_values("__ord").reset_index(drop=True); s=s.drop(columns="__ord"); del df,parts; gc.collect()
-    if order in ("mixed","blocks","blocksbg"):
-        perm,co=synthetic_order(s[lab].astype(str).values,order,seed); s=s.iloc[perm].reset_index(drop=True)
+    if order in ("mixed","blocks","blocksbg","blocks_fix","blocksbg_fix"):
+        yl=s[lab].astype(str).values
+        perm,co=fixed_init_order(yl,order,seed,init_frac) if order.endswith("_fix") else synthetic_order(yl,order,seed); s=s.iloc[perm].reset_index(drop=True)
         print("  [order=%s] %s seed %d%s"%(order,ds,seed,"" if co is None else " class order: "+" > ".join(co)),flush=True)
     le=C.LabelEncoder(); y=le.fit_transform(s[lab].astype(str))
     drop=[c for c in cfg["drop_cols"]+[lab] if c in s.columns]; s=s.drop(columns=drop)

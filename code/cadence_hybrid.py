@@ -667,7 +667,7 @@ def main():
                     help="leakfree (v10): scaler/zero-variance fitted on train+calibration only, X_hist excluded; legacy reproduces v4")
     ap.add_argument("--sampling", choices=["balanced", "natural"], default="balanced",
                     help="balanced class-floor subsample (v4) or class priors of the released file")
-    ap.add_argument("--order", choices=["file", "time", "mixed", "blocks", "blocksbg"], default="file",
+    ap.add_argument("--order", choices=["file", "time", "mixed", "blocks", "blocksbg", "blocks_fix", "blocksbg_fix"], default="file",
                     help="stream order: released-file order (default) or timestamp order (rerun 2)")
     ap.add_argument("--time-col", default=None, help="timestamp column name (auto-detected if omitted)")
     ap.add_argument("--dump-scores", default=None,

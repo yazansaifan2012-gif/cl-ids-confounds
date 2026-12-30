@@ -7,6 +7,7 @@ N5=[42,123,456,789,1011]; N10=N5+[1213,1415,1617,1819,2021]; OUT="../paper_out/"
 NM={"CICIDS2017":"CICIDS2017","Edge_IIoTset":"Edge-IIoTset","TON_IoT":"TON-IoT","UNSW_NB15":"UNSW-NB15","IoT23":"IoT-23","MQTTset":"MQTTset"}
 ci=lambda x: stats.t.ppf(.975,len(x)-1)*x.std(ddof=1)/len(x)**.5
 def st(x,star=True): return "$%+.3f$%s"%(x.mean(),"$^{*}$" if star and abs(x.mean())>ci(x) else "")
+def bst(x): s=st(x).replace("$$^{*}$","^{*}$"); return "$\\mathbf{%+.3f}^{*}$"%x.mean() if "*" in s and abs(x.mean())>=.05 else s
 def tab(name,s): open(OUT+name,"w",newline="\n").write(s); print("\n%",name); print(s)
 # --- figure 1: delay versus frequency
 S5=N5; R={(K,0):summ("timing_gran_K%d.csv"%K)[0] for K in [1,2,4,8,16]}; R.update({(8,L):summ("timing_delay_L%d.csv"%L)[0] for L in [1,2,4,8]})
@@ -26,17 +27,17 @@ for m,l in [("ARF","ARF"),("PWPAE-fair","PWPAE"),("CADENCE-R","Batch+Replay+Guar
     rows+=l+" & "+" & ".join(v)+"\\\\\n"
 tab("tab_timing.tex",rows)
 # --- figure 2: controlled orders
-S5=N10; O={o:summ("order_%s.csv"%o)[0] for o in ["mixed","blocksbg","blocks"]}
+S5=N10; O={o:summ("order_%s.csv"%o)[0] for o in ["mixed","blocksbg_fix","blocks_fix","blocksbg","blocks"]}   # *_fix: same initial set and same evaluated records as mixed
 fig,a=plt.subplots(figsize=(6.3,2.4))
-for i,(o,c,l) in enumerate([("mixed","#b0b7bf","Mixed"),("blocksbg","#6f9fc8","Blocks with background traffic"),("blocks","#1f4e79","Blocks")]):
+for i,(o,c,l) in enumerate([("mixed","#b0b7bf","Mixed"),("blocksbg_fix","#6f9fc8","Blocks with background traffic"),("blocks_fix","#1f4e79","Blocks")]):
     x=(O[o].loc["PWPAE-interleaved"].pooled-O[o].loc["PWPAE-fair"].pooled).unstack(0)[DS]; a.bar(np.arange(6)+(i-1)*.27,x.mean(),.25,yerr=[ci(x[k]) for k in DS],color=c,label=l,error_kw=dict(lw=.8,capsize=2))
 a.axhline(0,c="k",lw=.6); a.set_xticks(range(6)); a.set_xticklabels([NM[k] for k in DS],fontsize=8); a.set_ylabel("Gain from\nimmediate labels"); a.legend(frameon=False,fontsize=7.5,ncol=3,loc="upper center",bbox_to_anchor=(.5,1.18)); fig.tight_layout(); fig.savefig(OUT+"figs/order.pdf",bbox_inches="tight"); fig.savefig(OUT+"figs/order.png",dpi=130,bbox_inches="tight")
 print("per-stage level PWPAE immediate:",{o:O[o].loc["PWPAE-interleaved"].f1_stage.groupby("dataset").mean()[DS].round(3).to_dict() for o in O})
 rows=""
 for n,a_,b_ in [("Batch+Replay+Guard $-$ ARF","CADENCE-R","ARF"),("Gate $-$ Batch+Replay+Guard","CADENCE-H","CADENCE-R"),("Batch+Replay+Guard $-$ Batch+Guard","CADENCE-R","CADENCE-B")]:
     for met,ml in [("f1_stage","stage"),("pooled","stream")]:
-        for o,ol in [("mixed","mixed"),("blocksbg","background")]:
-            x=(O[o].loc[a_][met]-O[o].loc[b_][met]).unstack(0)[DS]; rows+=(n if (met,o)==("f1_stage","mixed") else "")+" & "+ml+" & "+ol+" & "+" & ".join(st(x[k]) for k in DS)+"\\\\\n"
+        for o,ol in [("mixed","mixed"),("blocksbg_fix","blocks, known"),("blocksbg","blocks, new")]:
+            x=(O[o].loc[a_][met]-O[o].loc[b_][met]).unstack(0)[DS]; rows+=(n if (met,o)==("f1_stage","mixed") else "")+" & "+(ml if o=="mixed" else "")+" & "+ol+" & "+" & ".join(bst(x[k]) for k in DS)+"\\\\\n"
     rows+="\\midrule\n"
 tab("tab_mech.tex",rows.rsplit("\\midrule\n",1)[0])
 # --- capture order

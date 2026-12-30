@@ -9,7 +9,7 @@ def save(f,n): f.savefig(OUT+"figs/%s.pdf"%n,bbox_inches="tight"); f.savefig(OUT
 C0=T.load_core("cadence_core.py"); R0=T.load_runner("cadence_runner.py"); R0.remap_paths(C0,sys.argv[1] if len(sys.argv)>1 else "data")
 fig,ax=plt.subplots(4,1,figsize=(6.3,1.9),sharex=True)
 raw=pd.read_csv(R0._csv_path(C0,C0.DS_CONFIGS["TON_IoT"]),usecols=["type"],encoding="utf-8-sig").type; names=sorted(raw.unique()); cm10=[plt.get_cmap("tab10")(i) for i in [0,1,2,3,4,5,6,8,9]]; it=iter(cm10); col=[(.80,.82,.84,1) if n=="normal" else next(it) for n in names]
-for a,(o,l) in zip(ax,[("mixed","Mixed"),("blocksbg","Background"),("blocks","Blocks"),("file","File")]):
+for a,(o,l) in zip(ax,[("mixed","Mixed"),("blocksbg_fix","Background"),("blocks_fix","Blocks"),("file","File")]):
     y=np.asarray(T.load_temporal(C0,R0,"TON_IoT",42,hist_frac=.2,order=o)[7]); a.imshow(y[None,:],aspect="auto",cmap=ListedColormap(col),vmin=-.5,vmax=len(names)-.5,interpolation="nearest",extent=(0,8,0,1)); a.set_yticks([.5]); a.set_yticklabels([l]); a.tick_params(length=0); [s.set_visible(False) for s in a.spines.values()]; [a.axvline(i,c="k",lw=.4) for i in range(1,8)]
 ax[-1].set_xlabel("Stage of the stream"); fig.legend([plt.Rectangle((0,0),1,1,fc=c) for c in col],names,ncol=5,fontsize=7,frameon=False,loc="upper center",bbox_to_anchor=(.5,1.13)); save(fig,"streams")
 # capture order with the no-change rule
@@ -37,8 +37,8 @@ for a,k,t in zip(ax,K3,"abc"):
     a.set_xticks([0,1]); a.set_xticklabels(["Stage\naverage","Whole\nstream"],fontsize=8); a.set_xlim(-.15,1.15); a.set_ylim(14.6,.4); a.set_yticks([1,5,10,14]); a.set_xlabel("(%s) %s\nKendall %.2f"%(t,NM[k],tau)); print("rank",k,{LB[m]:r.loc[m].astype(int).tolist() for m in hl},round(tau,2))
 ax[0].set_ylabel("Rank (1 = best)"); fig.legend([plt.Line2D([],[],c=c,marker="o",ms=4) for c in list(hl.values())+[Gr]],["Batch+Replay+Guard","ARF","Gate","Other configurations"],ncol=4,fontsize=7.5,frameon=False,loc="upper center",bbox_to_anchor=(.5,1.05)); fig.tight_layout(); save(fig,"ranks")
 # opposite conclusions on identical records
-OO={o:summ("order_%s.csv"%o)[0] for o in ["mixed","blocksbg"]}; fig,ax=plt.subplots(1,2,figsize=(6.3,2.4),sharey=True)
-for a,(o,l) in zip(ax,[("mixed","(a) Mixed order"),("blocksbg","(b) Blocks with background traffic")]):
+OO={o:summ("order_%s.csv"%o)[0] for o in ["mixed","blocksbg_fix","blocksbg"]}; fig,ax=plt.subplots(1,3,figsize=(6.3,2.4),sharey=True)
+for a,(o,l) in zip(ax,[("mixed","(a) Mixed order"),("blocksbg_fix","(b) Blocks, known attacks"),("blocksbg","(c) Blocks, new attacks")]):
     for j,(met,c,ml) in enumerate([("f1_stage",Re,"Stage-averaged macro-F1"),("pooled",B,"Whole-stream macro-F1")]):
         x=(OO[o].loc["CADENCE-R"][met]-OO[o].loc["ARF"][met]).unstack(0)[DS]; a.bar(np.arange(6)+(j-.5)*.36,x.mean(),.34,yerr=[ci(x[k]) for k in DS],color=c,label=ml,error_kw=dict(lw=.8,capsize=2))
     a.axhline(0,c="k",lw=.6); a.set_xticks(range(6)); a.set_xticklabels([NM[k] for k in DS],rotation=40,ha="right",fontsize=7.5); a.set_xlabel(l)
