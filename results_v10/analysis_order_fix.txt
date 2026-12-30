@@ -1,0 +1,91 @@
+mixed 360 runs; nan: 0
+blocksbg_fix 360 runs; nan: 0
+blocks_fix 360 runs; nan: 0
+
+PWPAE immediate minus stage-end (* seed CI excludes 0)
+                      CICIDS  Edge_I  TON_Io  UNSW_N  IoT23   MQTTse 
+pooled   mixed         +0.004  +0.015  +0.026  -0.017* -0.001  +0.002   mean +0.005
+pooled   blocksbg_fix  +0.356* +0.740* +0.600* +0.641* +0.550* +0.358*  mean +0.541
+pooled   blocks_fix    +0.449* +0.785* +0.626* +0.719* +0.578* +0.445*  mean +0.600
+f1_stage mixed         +0.004  +0.021  +0.032  -0.018* +0.004  +0.005   mean +0.008
+f1_stage blocksbg_fix  +0.395* +0.622* +0.533* +0.513* +0.408* +0.314*  mean +0.464
+f1_stage blocks_fix    +0.612* +0.769* +0.691* +0.704* +0.579* +0.578*  mean +0.655
+acc      mixed         +0.004  +0.008  +0.023  -0.017* -0.002  +0.004   mean +0.003
+acc      blocksbg_fix  +0.306* +0.718* +0.565* +0.602* +0.368* +0.229*  mean +0.464
+acc      blocks_fix    +0.406* +0.763* +0.578* +0.704* +0.456* +0.338*  mean +0.541
+
+levels, whole-stream F1
+mixed
+dataset            CICIDS2017  Edge_IIoTset  TON_IoT  UNSW_NB15  IoT23  MQTTset   MEAN
+method                                                                                
+ARF                     0.864         0.545    0.799      0.426  0.520    0.841  0.666
+CADENCE-B               0.995         0.926    0.972      0.636  0.690    0.893  0.852
+CADENCE-H               0.994         0.927    0.969      0.645  0.704    0.895  0.856
+CADENCE-R               0.994         0.927    0.969      0.645  0.704    0.893  0.855
+PWPAE-fair              0.870         0.420    0.661      0.359  0.517    0.825  0.609
+PWPAE-interleaved       0.874         0.435    0.687      0.342  0.516    0.827  0.613
+blocksbg_fix
+dataset            CICIDS2017  Edge_IIoTset  TON_IoT  UNSW_NB15  IoT23  MQTTset   MEAN
+method                                                                                
+ARF                     0.624         0.227    0.413      0.296  0.332    0.649  0.423
+CADENCE-B               0.653         0.323    0.466      0.426  0.427    0.662  0.493
+CADENCE-H               0.843         0.914    0.803      0.480  0.503    0.692  0.706
+CADENCE-R               0.994         0.919    0.966      0.626  0.700    0.888  0.849
+PWPAE-fair              0.624         0.198    0.369      0.285  0.344    0.624  0.407
+PWPAE-interleaved       0.980         0.938    0.970      0.926  0.894    0.982  0.948
+blocks_fix
+dataset            CICIDS2017  Edge_IIoTset  TON_IoT  UNSW_NB15  IoT23  MQTTset   MEAN
+method                                                                                
+ARF                     0.537         0.216    0.391      0.250  0.342    0.553  0.382
+CADENCE-B               0.557         0.282    0.421      0.338  0.390    0.569  0.426
+CADENCE-H               0.941         0.918    0.883      0.449  0.523    0.653  0.728
+CADENCE-R               0.992         0.918    0.968      0.622  0.683    0.880  0.844
+PWPAE-fair              0.546         0.200    0.364      0.251  0.345    0.539  0.374
+PWPAE-interleaved       0.995         0.984    0.990      0.970  0.923    0.985  0.975
+
+pairs under each order
+R - ARF        pooled   mixed         +0.129* +0.381* +0.171* +0.219* +0.184* +0.051*  mean +0.189
+R - ARF        pooled   blocksbg_fix  +0.370* +0.692* +0.554* +0.330* +0.368* +0.239*  mean +0.425
+R - ARF        pooled   blocks_fix    +0.456* +0.702* +0.577* +0.372* +0.341* +0.327*  mean +0.462
+R - ARF        f1_stage mixed         +0.131* +0.391* +0.175* +0.228* +0.189* +0.057*  mean +0.195
+R - ARF        f1_stage blocksbg_fix  +0.112* +0.225* +0.066* -0.038* -0.131* -0.139*  mean +0.016
+R - ARF        f1_stage blocks_fix    +0.230* +0.222* +0.092* +0.016  -0.044* +0.007   mean +0.087
+R - B (replay) pooled   mixed         -0.001  +0.001  -0.003* +0.009  +0.013  -0.000   mean +0.003
+R - B (replay) pooled   blocksbg_fix  +0.341* +0.596* +0.500* +0.200* +0.272* +0.226*  mean +0.356
+R - B (replay) pooled   blocks_fix    +0.436* +0.636* +0.547* +0.284* +0.293* +0.311*  mean +0.418
+R - B (replay) f1_stage mixed         -0.001  +0.001  -0.003* +0.007  +0.015* -0.000   mean +0.003
+R - B (replay) f1_stage blocksbg_fix  +0.075* +0.133* +0.036* -0.088* -0.158* -0.127*  mean -0.021
+R - B (replay) f1_stage blocks_fix    +0.161* +0.175* +0.074* -0.016  -0.045* -0.005   mean +0.057
+H - R (gate)   pooled   mixed         +0.000  +0.000  +0.000  +0.000  +0.000  +0.003*  mean +0.000
+H - R (gate)   pooled   blocksbg_fix  -0.151* -0.005  -0.164* -0.147* -0.197* -0.196*  mean -0.143
+H - R (gate)   pooled   blocks_fix    -0.052  -0.000  -0.086* -0.173* -0.159* -0.227*  mean -0.116
+H - R (gate)   f1_stage mixed         +0.000  +0.000  +0.000  +0.000  +0.000  +0.003*  mean +0.000
+H - R (gate)   f1_stage blocksbg_fix  -0.015  -0.005  +0.009  +0.027* +0.083* +0.073*  mean +0.029
+H - R (gate)   f1_stage blocks_fix    -0.027  -0.001  -0.004  +0.002  +0.030  -0.052*  mean -0.009
+H - ARF        pooled   mixed         +0.130* +0.381* +0.171* +0.219* +0.184* +0.054*  mean +0.190
+H - ARF        pooled   blocksbg_fix  +0.219* +0.687* +0.390* +0.184* +0.171* +0.043   mean +0.282
+H - ARF        pooled   blocks_fix    +0.404* +0.702* +0.491* +0.199* +0.182* +0.100*  mean +0.346
+H - ARF        f1_stage mixed         +0.131* +0.391* +0.175* +0.228* +0.189* +0.059*  mean +0.195
+H - ARF        f1_stage blocksbg_fix  +0.096* +0.220* +0.075* -0.011  -0.048* -0.067*  mean +0.044
+H - ARF        f1_stage blocks_fix    +0.204* +0.221* +0.088* +0.018* -0.014  -0.045*  mean +0.079
+B - ARF        pooled   mixed         +0.131* +0.381* +0.173* +0.210* +0.170* +0.051*  mean +0.186
+B - ARF        pooled   blocksbg_fix  +0.029* +0.096* +0.054* +0.130* +0.095* +0.013   mean +0.069
+B - ARF        pooled   blocks_fix    +0.020* +0.066* +0.030* +0.087* +0.048* +0.016   mean +0.045
+B - ARF        f1_stage mixed         +0.132* +0.390* +0.177* +0.220* +0.174* +0.057*  mean +0.192
+B - ARF        f1_stage blocksbg_fix  +0.036* +0.092* +0.030* +0.050* +0.027  -0.013   mean +0.037
+B - ARF        f1_stage blocks_fix    +0.070* +0.047* +0.018* +0.032* +0.001  +0.012   mean +0.030
+
+no-change rule, balanced, per-stage F1 at delay 1 / 100 / 1000
+mixed {'CICIDS2017': '0.14/0.14/0.14', 'Edge_IIoTset': '0.07/0.07/0.06', 'TON_IoT': '0.10/0.10/0.10', 'UNSW_NB15': '0.10/0.10/0.10', 'IoT23': '0.11/0.11/0.11', 'MQTTset': '0.17/0.17/0.16'}
+blocksbg_fix {'CICIDS2017': '0.52/0.50/0.24', 'Edge_IIoTset': '0.66/0.53/0.02', 'TON_IoT': '0.60/0.52/0.20', 'UNSW_NB15': '0.57/0.48/0.19', 'IoT23': '0.51/0.45/0.26', 'MQTTset': '0.48/0.50/0.29'}
+blocks_fix {'CICIDS2017': '0.94/0.82/0.27', 'Edge_IIoTset': '0.97/0.79/0.01', 'TON_IoT': '0.98/0.88/0.21', 'UNSW_NB15': '0.96/0.75/0.22', 'IoT23': '0.96/0.76/0.27', 'MQTTset': '0.96/0.87/0.33'}
+
+significant reversals (Holm) among 10 pairs of 5 fair methods
+CICIDS2017    order mixed->blocks: [] | mixed->blocksbg: [] | F1 choice in blocks: 0 blocksbg: 0 mixed: 0
+Edge_IIoTset  order mixed->blocks: [] | mixed->blocksbg: [] | F1 choice in blocks: 0 blocksbg: 0 mixed: 0
+TON_IoT       order mixed->blocks: ['CADENCE-B/CADENCE-R', 'CADENCE-B/CADENCE-H'] | mixed->blocksbg: ['CADENCE-B/CADENCE-R', 'CADENCE-B/CADENCE-H'] | F1 choice in blocks: 0 blocksbg: 0 mixed: 0
+UNSW_NB15     order mixed->blocks: [] | mixed->blocksbg: [] | F1 choice in blocks: 0 blocksbg: 3 mixed: 0
+IoT23         order mixed->blocks: [] | mixed->blocksbg: [] | F1 choice in blocks: 3 blocksbg: 6 mixed: 0
+MQTTset       order mixed->blocks: [] | mixed->blocksbg: [] | F1 choice in blocks: 0 blocksbg: 4 mixed: 0
+
+identical class support of the evaluated records in all three orders: 60 of 60 streams
