@@ -2,7 +2,7 @@
 
 Code, settings and per-seed results for the manuscript *Label Timing, Attack Order, and F1 Averaging Change Conclusions in Continual Intrusion Detection*.
 
-The study changes three evaluation choices, one at a time, while the records, the detectors and the seeds stay fixed: when labels arrive, how the stream is ordered, and how macro-F1 is averaged.
+The study changes three evaluation choices, one at a time, while the sampled records, the detectors and the seeds stay fixed: when labels arrive, how the stream is ordered, and how macro-F1 is averaged.
 
 ## Reproduce the numbers without running any detector
 
@@ -22,17 +22,27 @@ The printed output of every analysis is stored in `results_v10/analysis_*.txt`.
 | Path | Content |
 | --- | --- |
 | `code/cadence_hybrid.py` | all detectors, label delay, guard rules, label noise |
-| `code/cadence_temporal.py` | streams, orders (`file`, `time`, `mixed`, `blocks`, `blocksbg`), sampling, leak-free scaling |
+| `code/cadence_temporal.py` | streams, orders (see below), sampling, leak-free scaling |
 | `code/cadence_core.py`, `code/cadence_runner.py` | batch learner, dataset loading |
 | `code/prepare_cicids_raw.py`, `code/prepare_chrono.py` | capture-ordered streams from the raw releases |
 | `code/nochange_baseline.py` | the no-change rule |
-| `code/run_v10.sh`, `run_v10b.sh`, `run_v10c.sh` | all experiments (each script lists its options) |
+| `code/run_v10.sh`, `run_v10b.sh`, `run_v10c.sh`, `run_v10d.sh` | all experiments (each script lists its options) |
+| `code/check_fixed_init.py` | checks that `mixed`, `blocks_fix` and `blocksbg_fix` evaluate the same records |
 | `code/ssf/` | SSF under two prediction orders |
 | `code/tests/test_causality.py` | checks that no detector uses a label before its release |
 | `code/v4_ref/` | earlier code, used only by the regression check |
 | `results_v10/` | one row per seed, stage and detector; column `cm` is the confusion matrix (rows = true class) |
 | `logs/` | run logs of the main and capture-order experiments |
 | `results/` | results of an earlier three-seed version, used only by the regression check |
+
+## Stream orders
+
+| Paper | Code | Initial set and evaluated records |
+| --- | --- | --- |
+| File, capture | `file`, `time` | the first 45% of the sequence form the initial set |
+| Mixed | `mixed` | random initial set that contains every class |
+| Blocks, background (known attacks) | `blocks_fix`, `blocksbg_fix` | the same initial set and the same evaluated records as `mixed`; only the sequence differs |
+| Blocks, background (new attacks) | `blocks`, `blocksbg` | sequenced before the initial set is separated, so some attacks first appear in the stream and the evaluated records differ from `mixed` |
 
 ## Detector names
 
@@ -54,7 +64,7 @@ PWPAE is reimplemented from its published description.
 2. `bash run_v10.sh --main`, `--natural`, `--gatelab`, `--guard`, `--labels`, `--timing`
 3. `bash run_v10b.sh --repeat` (second run with confusion matrices)
 4. Capture order: place the raw UNSW-NB15 files in `data/UNSW_NB15_full/`, the CICIDS2017 GeneratedLabelledFlows files in `data/CICIDS2017_raw/`, and set `TON_RAW` to the folder with `Network_dataset_1.csv` to `Network_dataset_23.csv`. Then `bash run_v10b.sh --prep` and `--chrono`.
-5. Controlled orders: `bash run_v10c.sh --full`
+5. Controlled orders: `bash run_v10c.sh --full` (mixed order and new attacks), then `bash run_v10d.sh --full` (known attacks)
 6. SSF: download the [authors' repository](https://github.com/xinchen930/SSF-Strategic-Selection-and-Forgetting) as `code/ssf/SSF.zip`, then `bash run_ssf.sh --quick` and `--full`. Their code is not redistributed here.
 
 Main experiments: seeds 42, 123, 456, 789, 1011, 1213, 1415, 1617, 1819, 2021. Experiments on delay, update frequency, guard and labels: the first five.
