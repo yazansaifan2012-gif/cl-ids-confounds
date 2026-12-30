@@ -1,0 +1,46 @@
+% System model figure. Compile: pdflatex system_model.tex  -> system_model.pdf
+\documentclass[border=3pt]{standalone}
+\usepackage[T1]{fontenc}\usepackage{lmodern,amsmath,tikz}\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+\definecolor{nb}{HTML}{1F4E79}\definecolor{ac}{HTML}{C0392B}\definecolor{gb}{HTML}{F2F4F7}\definecolor{gl}{HTML}{8A94A0}
+\begin{document}\small
+\begin{tikzpicture}[>={Stealth[length=2mm]},
+ box/.style={draw=nb,fill=white,rounded corners=2pt,align=center,minimum height=10mm,inner sep=4pt,line width=.6pt},
+ cho/.style={box,draw=ac,fill=ac!6,line width=1pt},
+ sm/.style={draw=gl,fill=white,rounded corners=1.5pt,align=center,font=\footnotesize,minimum height=6.5mm,inner sep=3pt},
+ f/.style={->,line width=.8pt,draw=nb}, lab/.style={font=\footnotesize,align=center,text=black!75}, num/.style={circle,fill=ac,text=white,font=\footnotesize\bfseries,inner sep=1.3pt}]
+% detector
+\node[sm,minimum width=25mm] (batch) at (0,0) {Batch learner};
+\node[sm,minimum width=25mm,below=9mm of batch] (online) {Online learner};
+\node[sm,above=3.5mm of batch.north west,anchor=south west,minimum width=11.5mm] (rep) {Replay};
+\node[sm,above=3.5mm of batch.north east,anchor=south east,minimum width=11.5mm] (gua) {Guard};
+\node[sm,right=7mm of $(batch.east)!.5!(online.east)$] (gate) {Gate};
+\draw[f,draw=gl] (rep)--(rep|-batch.north); \draw[f,draw=gl] (gua)--(gua|-batch.north);
+\draw[f,draw=gl] (batch.east)-|(gate.north); \draw[f,draw=gl] (online.east)-|(gate.south);
+\node[font=\small\bfseries,text=nb,anchor=south] (dt) at ($(rep.north west)!.5!(gate.east|-rep.north)+(0,1mm)$) {Detector};
+\begin{scope}[on background layer]\node[draw=nb,fill=gb,rounded corners=3pt,line width=.8pt,fit=(dt)(rep)(gua)(batch)(online)(gate),inner xsep=7pt,inner ysep=7pt] (det) {};\end{scope}
+% stream side
+\node[box,left=11mm of det,minimum width=20mm] (stage) {Stage $t$\\[1pt]\footnotesize $K$ chunks};
+\node[cho,left=9mm of stage,minimum width=31mm] (order) {Stream order\\[1pt]\footnotesize mixed, background,\\[-1pt]\footnotesize blocks, file, capture};
+\node[box,left=9mm of order,minimum width=20mm] (rec) {Recorded\\traffic};
+\draw[f] (rec)--(order); \draw[f] (order)--node[lab,above]{rest}(stage); \draw[f] (stage)--node[lab,above]{predict}(det);
+% initial set
+\node[box,above=16mm of order,minimum width=31mm] (init) {Initial set};
+\draw[f] (order)--node[lab,right]{first 45\%}(init); 
+\draw[f] (init.east)-|node[lab,pos=.27,above]{training and calibration parts}($(det.north)+(-8mm,0)$);
+% output side
+\node[box,right=11mm of det,minimum width=24mm] (cm) {Confusion\\matrix $M_t$};
+\node[cho,right=9mm of cm,minimum width=28mm] (agg) {F1 aggregation\\[1pt]\footnotesize stage average or\\[-1pt]\footnotesize whole stream};
+\draw[f] (det)--(cm); \draw[f] (cm)--(agg);
+\node[box,minimum width=24mm] (ret) at (init-|cm) {Retention};
+\draw[f] (init.north)--++(0,5mm)-|node[lab,pos=.25,above]{historical part, never used for fitting}(ret.north);
+\draw[f] ($(det.north)+(8mm,0)$)|-(ret.west);
+% labels
+\node[box,below=27mm of stage,minimum width=20mm] (src) {Label\\source};
+\node[cho,minimum width=31mm] (time) at (src-|det) {Label timing\\[1pt]\footnotesize released $L$ chunks\\[-1pt]\footnotesize after the prediction};
+\draw[f] (stage)--(src); \draw[f] (src)--(time); \draw[f] (time)--node[lab,right]{update}(det);
+\node[box,minimum width=24mm] (nc) at (src-|cm) {No-change\\rule}; \draw[f] (time)--(nc); \draw[f] (nc)--(cm);
+\node[box,minimum width=28mm] (dec) at (src-|agg) {Decision\\[1pt]\footnotesize same winner or\\[-1pt]\footnotesize reversed};
+\draw[f] (agg)--(dec);
+\node[num] at (time.north west) {1};\node[num] at (order.north west) {2};\node[num] at (agg.north west) {3};
+\end{tikzpicture}
+\end{document}
