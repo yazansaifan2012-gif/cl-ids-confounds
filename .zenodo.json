@@ -3,19 +3,7 @@
   "description": "Code, settings, run logs and per-seed results for the manuscript \"Label Timing, Attack Order, and F1 Averaging Change Conclusions in Continual Intrusion Detection\". The datasets are not included and remain available from their providers.",
   "creators": [
     {
-      "name": "Kaymih, Nour A.",
-      "affiliation": "Artificial Intelligence Program, College of Engineering, Al Ain University, Al Ain, United Arab Emirates"
-    },
-    {
       "name": "Mohd Ali, Yazan Adnan",
-      "affiliation": "Artificial Intelligence Program, College of Engineering, Al Ain University, Al Ain, United Arab Emirates"
-    },
-    {
-      "name": "Alawad, Noor Aldeen",
-      "affiliation": "Artificial Intelligence Program, College of Engineering, Al Ain University, Al Ain, United Arab Emirates"
-    },
-    {
-      "name": "Althebyan, Qutaibah",
       "affiliation": "Artificial Intelligence Program, College of Engineering, Al Ain University, Al Ain, United Arab Emirates"
     }
   ],
