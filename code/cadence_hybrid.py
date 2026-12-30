@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
 # =============================================================================
-# CADENCE-H : VALIDATION-GATED MIXTURE OF BATCH AND ONLINE EXPERTS
+# Continual-IDS evaluation harness: every arm of the paper under ONE label-release
+# schedule, plus two protocol arms that each break exactly one rule.
 #
-# The guard set G_t is no longer a binary accept/reject switch only.  It also
-# sets a CONTINUOUS trust weight between two experts with complementary
-# failure modes:
+# The mixture arm CADENCE-H combines two experts:
 #
-#     F_B  batch expert   : XGBoost dual ensemble, retrained per (sub-)stage on
-#                           U_t (+ replay), admitted only if it does not lower
-#                           macro-F1 on G_t           -> strong on gradual drift
-#     F_O  online expert  : Adaptive Random Forest, learns per sample after the
-#                           chunk has been scored     -> strong on class emergence
+#     F_B  batch expert   : XGBoost dual ensemble, retrained per stage on U_t
+#                           (+ rehearsal buffer); a candidate is admitted only if
+#                           it does not lower macro-F1 on the disjoint guard G_t
+#     F_O  online expert  : Adaptive Random Forest (or SRP), learns per record
+#                           after the stage has been scored
 #
 #     p_t(y|x) = w_t * p_B(y|x) + (1 - w_t) * p_O(y|x)
 #
@@ -19,8 +18,9 @@
 # where phi_B(t), phi_O(t) are each expert's PREQUENTIAL macro-F1 on the whole
 # stage t, computed from predictions SAVED BEFORE the stage's labels were
 # released (default --gate prequential).  G_t is used ONLY for binary admission
-# of the batch candidate.  (--gate guard scores both experts on G_t after
-# learning U_t instead; kept as an ablation.)  w_t is applied to stage t+1.
+# of the batch candidate; it does not set the weight.  (--gate guard scores both
+# experts on G_t after learning U_t instead; kept as an ablation.)  w_t is
+# applied to stage t+1.
 #
 # EVENT ORDER PER STAGE (identical for every method):
 #   1. predict the whole stage with frozen models; SAVE predictions/scores
@@ -34,8 +34,9 @@
 # LABEL TIMING (identical for every method, including the online experts):
 #   each chunk is scored in full by the current predictor, THEN labels are
 #   released and every method updates.  No method learns from a sample before
-#   predicting it.  (The paper's earlier PWPAE baseline interleaved
-#   predict/learn per sample; PWPAE-fair below corrects that.)
+#   the whole stage has been scored -- except the protocol arm PWPAE-interleaved,
+#   which deliberately learns each record right after predicting it, to measure
+#   the effect of the label-release schedule against PWPAE-fair.
 #
 # LEAKAGE-FREE GUARD: each chunk is partitioned once into U_t (75%, training)
 #   and G_t (25%, guard).  Batch candidates never see G_t.
@@ -104,6 +105,8 @@ CHRONO_CONFIG = dict(display="CICIDS2017 (chronological)",
                      path="cadence/datasets/CICIDS2017_chrono/cicids2017_chrono.csv",
                      label_col="Attack Type", n_samples=22_000,
                      drop_cols=["Flow ID", "Source IP", "Destination IP", "Source Port", "Timestamp"])
+UNSW_CHRONO = dict(display="UNSW-NB15 (chronological)", path="", label_col="attack_cat", n_samples=25_000, drop_cols=["Stime"])
+TON_CHRONO = dict(display="TON-IoT (chronological)", path="", label_col="type", n_samples=25_000, drop_cols=["ts", "uid"])
 FIXW = [round(0.1 * i, 1) for i in range(11)]          # fixed-weight sweep
 
 
@@ -267,12 +270,16 @@ class PWPAEFair:
                     agg[k] = agg.get(k, 0.0) + w * v
                 member_preds[n].append(int(max(pr, key=pr.get)) if pr else -1)
             preds[i] = int(max(agg, key=agg.get)) if agg else 0
-        if y_for_acc is not None:                     # performance weights,
-            for n, _ in self.members:                 # updated AFTER scoring
-                mp = np.asarray(member_preds[n])
-                self.acc[n][1] += len(mp)
-                self.acc[n][0] += int((mp == np.asarray(y_for_acc)).sum())
+        self.last_member_preds = {n: np.asarray(v) for n, v in member_preds.items()}
+        if y_for_acc is not None:
+            self.update_acc(self.last_member_preds, y_for_acc)
         return preds
+
+    def update_acc(self, member_preds, y):
+        """Performance weights: call only when the labels y have been released."""
+        for n, _ in self.members:
+            self.acc[n][1] += len(y)
+            self.acc[n][0] += int((member_preds[n] == np.asarray(y)).sum())
 
     def f1(self, X, y):
         return macro_f1(y, self.predict(X))
@@ -322,6 +329,31 @@ class Buffer:
         return (self.X, self.y) if self.X is not None else (None, None)
 
 
+def admit_decision(yg, pc, pm, mode, a, B, rng):
+    """Admission of the batch candidate on the disjoint guard slice.
+    strict    : F1(cand) >= F1(current)                      (v4 rule)
+    margin    : F1(cand) >= F1(current) + a.admit_margin
+    bootstrap : P_boot[F1(cand) - F1(current) >= 0] >= a.admit_conf
+    With B>0 also records the bootstrap stability of the strict decision."""
+    fc, fm = macro_f1(yg, pc), macro_f1(yg, pm)
+    st = dict(g_f1_cand=fc, g_f1_cur=fm)
+    if B > 0 or mode == "bootstrap":
+        n = len(yg); d = np.empty(B or 200)
+        for b in range(len(d)):
+            i = rng.integers(0, n, n)
+            d[b] = macro_f1(yg[i], pc[i]) - macro_f1(yg[i], pm[i])
+        st["g_p_better"] = float((d >= 0).mean())
+        st["g_stab"] = float(np.mean((d >= 0) == (fc >= fm)))
+    if mode == "strict":
+        acc = fc >= fm
+    elif mode == "margin":
+        acc = fc >= fm + float(getattr(a, "admit_margin", 0.01))
+    else:
+        acc = st["g_p_better"] >= float(getattr(a, "admit_conf", 0.9))
+    return bool(acc), st
+
+
+
 # ---------------- the gate --------------------------------------------------
 def gate_weight(f1_B, f1_O, beta):
     z = np.array([f1_B, f1_O], dtype=np.float64) * beta
@@ -344,7 +376,12 @@ def run_method(C, method, seed, a, Xtr, ytr, Xv, yv, Xhist, yhist, X_str, y_str,
     BE = BatchExpert(C, Xv, yv, NC, seed, a.rounds)
 
     # ---- initialise experts ------------------------------------------------
-    is_H = method in ("CADENCE-H", "CADENCE-H-ng", "CADENCE-H-srp")
+    # v10: independently trained fixed-weight and hard-selection mixtures (same experts,
+    # same guard, same buffer as CADENCE-H; only the combination rule differs)
+    is_fix = method.startswith("FixW-"); fixw = float(method.split("-", 1)[1]) if is_fix else None
+    is_hard = method == "HardSel"
+    is_HR = method == "CADENCE-HR"         # v10: retention-aware gate (probe reservoir from guard slices)
+    is_H = method in ("CADENCE-H", "CADENCE-H-ng", "CADENCE-H-srp") or is_fix or is_hard or is_HR
     is_DWM = method in ("DWM", "DWM-srp")
     is_mix = is_H or is_DWM
     is_PW = method in ("PWPAE-fair", "PWPAE-interleaved")
@@ -366,17 +403,39 @@ def run_method(C, method, seed, a, Xtr, ytr, Xv, yv, Xhist, yhist, X_str, y_str,
         PE.learn(Xtr[idx], ytr[idx])
 
     buf = Buffer(a.buffer_per_class, seed); buf.add(Xtr, ytr)
-    guarded = method in ("CADENCE-B", "CADENCE-R", "CADENCE-H", "CADENCE-R-leaky", "DWM", "CADENCE-H-srp", "DWM-srp")
+    guarded = method in ("CADENCE-B", "CADENCE-R", "CADENCE-H", "CADENCE-R-leaky", "DWM", "CADENCE-H-srp", "DWM-srp") or is_fix or is_hard or is_HR
     leaky = method == "CADENCE-R-leaky"
-    use_buf = method in ("ER-XGB", "CADENCE-R", "CADENCE-H", "CADENCE-H-ng", "CADENCE-R-leaky", "DWM", "CADENCE-H-srp", "DWM-srp")
+    use_buf = method in ("ER-XGB", "CADENCE-R", "CADENCE-H", "CADENCE-H-ng", "CADENCE-R-leaky", "DWM", "CADENCE-H-srp", "DWM-srp") or is_fix or is_hard or is_HR
     lwB = lwO = 0.0                        # DWM log-weights (start equal)
 
     # initial gate weight from the calibration split (not test data)
     w = 1.0; w_cal = None; prev_winner = None
+    dump = {"sB": [], "sO": [], "y": [], "hB": [], "hO": []} if (getattr(a, "dump_scores", None) and is_mix) else None
     if is_mix:
-        w = gate_weight(BE.f1(MB, Xv, yv), OE.f1(Xv, yv), a.beta)
+        f1B_val, f1O_val = BE.f1(MB, Xv, yv), OE.f1(Xv, yv)
+        w = gate_weight(f1B_val, f1O_val, a.beta)
         w_cal = w                          # fixed calibration-selected weight (control)
         prev_winner = "B" if w >= 0.5 else "O"
+        if is_fix:
+            w = fixw
+        if is_hard:
+            w = 1.0 if prev_winner == "B" else 0.0
+        if dump is not None:
+            dump["val_f1"] = np.array([f1B_val, f1O_val])
+
+    # v10 protocol options (defaults reproduce v4 exactly)
+    L = int(getattr(a, "label_delay", 0) or 0)            # label delay in chunks
+    gfrac = float(getattr(a, "guard_frac", 0.25) or 0.25)
+    lab_frac = float(getattr(a, "label_frac", 1.0) or 1.0)
+    p_rate = float(getattr(a, "poison_rate", 0.0) or 0.0)
+    admit = getattr(a, "admit", "strict") or "strict"
+    gboot = int(getattr(a, "guard_boot", 0) or 0)
+    gmin = int(getattr(a, "guard_min_support", 0) or 0)
+    sparse_pol = getattr(a, "sparse_policy", "evaluate") or "evaluate"
+    lab_rng = np.random.default_rng(seed + 9001)          # only used when an option is active
+    boot_rng = np.random.default_rng(seed + 9002)
+    probe = Buffer(int(getattr(a, "probe_per_class", 30) or 30), seed + 11) if is_HR else None
+    queue = []                                             # chunks waiting for their labels
 
     stages = np.array_split(np.arange(len(y_str)), T)
     for bi, sidx in enumerate(stages):
@@ -386,14 +445,14 @@ def run_method(C, method, seed, a, Xtr, ytr, Xv, yv, Xhist, yhist, X_str, y_str,
             rec = dict(stage=bi, sub=ci, n=len(yb))
 
             # ---- 1. SCORE the chunk with the current predictor (no learning) ----
-            f1B = f1O = np.nan; ctrl = {}
+            f1B = f1O = np.nan; ctrl = {}; sB = sO = mpreds = None
             t_score = time.time()
             if method in ("Static-XGB", "Naive-XGB", "CADENCE-B", "ER-XGB", "CADENCE-R", "CADENCE-R-leaky"):
                 yp = BE.predict(MB, Xb)
             elif is_online_only:
                 yp = OE.predict(Xb)
             elif method == "PWPAE-fair":
-                yp = PE.predict(Xb, y_for_acc=yb)
+                yp = PE.predict(Xb); mpreds = PE.last_member_preds   # weights updated at label release
             elif method == "PWPAE-interleaved":
                 yp = PE.predict_learn_interleaved(Xb, yb)        # learns INSIDE scoring
             elif is_mix:
@@ -402,7 +461,7 @@ def run_method(C, method, seed, a, Xtr, ytr, Xv, yv, Xhist, yhist, X_str, y_str,
                     yp = dwm_vote(sB, sO, lwB, lwO)
                 else:
                     yp = (w * sB + (1.0 - w) * sO).argmax(1)
-                # ---- labels released below: metrics from the SAVED scores ----
+                # ---- metrics from the SAVED scores (labels are only used for scoring) ----
                 yB_, yO_ = sB.argmax(1), sO.argmax(1)
                 f1B = macro_f1(yb, yB_); f1O = macro_f1(yb, yO_)
                 ctrl = dict(
@@ -415,75 +474,129 @@ def run_method(C, method, seed, a, Xtr, ytr, Xv, yv, Xhist, yhist, X_str, y_str,
                 )
                 for fw in FIXW:
                     ctrl["f1_fix%02d" % int(round(fw * 10))] = macro_f1(yb, (fw * sB + (1 - fw) * sO).argmax(1))
+                if dump is not None:
+                    dump["sB"].append(sB.astype(np.float32)); dump["sO"].append(sO.astype(np.float32)); dump["y"].append(yb.astype(np.int16))
             rec["sec_score"] = time.time() - t_score
             rec.update(f1=macro_f1(yb, yp), fpr=macro_fpr(yb, yp, NC),
                        f1_B=f1B, f1_O=f1O,
                        w=(w if is_H else (float(np.exp(lwB) / (np.exp(lwB) + np.exp(lwO))) if is_DWM else np.nan)),
                        **ctrl)
+            # full confusion matrix (rows = true, cols = predicted): any metric can be recomputed later,
+            # e.g. macro-F1 pooled over the stream, which is not dominated by single-class stages
+            cm_ = np.zeros((NC, NC), dtype=int); np.add.at(cm_, (np.asarray(yb, int), np.asarray(yp, int)), 1)
+            rec["cm"] = "|".join(" ".join(map(str, r_)) for r_ in cm_); rec["acc"] = float(np.trace(cm_) / max(1, cm_.sum()))
+            # macro-F1 over the WHOLE stage, whatever the number of chunks: the only F1 that is
+            # comparable between different --substages values (equals f1 when substages=1)
+            if ci == 0:
+                st_y, st_p = [], []
+            st_y.append(yb); st_p.append(yp)
+            rec["f1_stage"] = macro_f1(np.concatenate(st_y), np.concatenate(st_p)) if ci == len(chunks) - 1 else np.nan
 
-            # ---- 2. labels released: partition chunk, build candidate -----------
-            Xu, Xg, yu, yg = split_chunk(Xb, yb, NC, seed)
-            rec["n_guard"] = int(len(yg)); rec["guard_min_class"] = int(np.bincount(yg, minlength=NC)[np.bincount(yg, minlength=NC) > 0].min())
+            # ---- label release: chunk scored L chunks ago (L=0: this chunk) -------
+            queue.append(dict(X=Xb, y=yb, sB=sB, sO=sO, f1B=f1B, f1O=f1O, mp=mpreds))
+            rel = queue.pop(0) if len(queue) > L else None
             accepted = None; attempted = False
             t_fit = time.time()
-            if method in ("Naive-XGB", "CADENCE-B", "ER-XGB", "CADENCE-R", "CADENCE-H", "CADENCE-H-ng",
-                          "CADENCE-R-leaky", "DWM", "CADENCE-H-srp", "DWM-srp"):
-                attempted = True
-                if use_buf:
-                    bX, bY = buf.get()
-                    cand = BE.train(np.vstack([Xu, bX]), np.concatenate([yu, bY]))
-                else:
-                    cand = BE.train(Xu, yu)
-                if guarded:
-                    if leaky:
-                        # admission slice drawn FROM the candidate's own training
-                        # records (same size as G_t): the earlier paper's overlap.
-                        _, Xg_l, _, yg_l = split_chunk(Xu, yu, NC, seed, guard_frac=min(0.99, len(yg) / max(1, len(yu))))
-                        accepted = BE.f1(cand, Xg_l, yg_l) >= BE.f1(MB, Xg_l, yg_l)
+            if rel is not None:
+                Xr, yr = rel["X"], rel["y"]; keep = np.arange(len(yr))
+                if lab_frac < 1.0:                               # only a fraction of records gets a label
+                    m_ = lab_rng.random(len(yr)) < lab_frac
+                    Xr, yr, keep = Xr[m_], yr[m_], keep[m_]
+                if p_rate > 0.0 and len(yr):                     # label-flip poisoning of released labels
+                    fl = lab_rng.random(len(yr)) < p_rate
+                    yr = yr.copy()
+                    yr[fl] = (yr[fl] + lab_rng.integers(1, NC, fl.sum())) % NC
+                    rec["n_poisoned"] = int(fl.sum())
+                if len(yr) < 10:
+                    rel = None                                    # too few labels to learn from
+            rec["released"] = rel is not None
+            if rel is not None:
+                rf1B, rf1O = rel["f1B"], rel["f1O"]              # prequential F1 of the released chunk
+                if is_mix and (lab_frac < 1.0 or p_rate > 0.0):  # only from labels the system actually received
+                    rf1B = macro_f1(yr, rel["sB"][keep].argmax(1)); rf1O = macro_f1(yr, rel["sO"][keep].argmax(1))
+                if PE is not None and rel["mp"] is not None:
+                    PE.update_acc({n_: v_[keep] for n_, v_ in rel["mp"].items()}, yr)
+                # ---- 2. labels released: partition, build candidate ---------------
+                Xu, Xg, yu, yg = split_chunk(Xr, yr, NC, seed, guard_frac=gfrac) if gfrac != 0.25 else split_chunk(Xr, yr, NC, seed)
+                cg = np.bincount(yg, minlength=NC)
+                rec["n_guard"] = int(len(yg)); rec["guard_min_class"] = int(cg[cg > 0].min())
+                if method in ("Naive-XGB", "CADENCE-B", "ER-XGB", "CADENCE-R", "CADENCE-H", "CADENCE-H-ng",
+                              "CADENCE-R-leaky", "DWM", "CADENCE-H-srp", "DWM-srp") or is_fix or is_hard or is_HR:
+                    attempted = True
+                    if use_buf:
+                        bX, bY = buf.get()
+                        cand = BE.train(np.vstack([Xu, bX]), np.concatenate([yu, bY]))
                     else:
-                        accepted = BE.f1(cand, Xg, yg) >= BE.f1(MB, Xg, yg)
-                    if accepted:
-                        MB = cand
+                        cand = BE.train(Xu, yu)
+                    if guarded:
+                        if leaky:
+                            # admission slice drawn FROM the candidate's own training
+                            # records (same size as G_t): the earlier paper's overlap.
+                            _, Xg_a, _, yg_a = split_chunk(Xu, yu, NC, seed, guard_frac=min(0.99, len(yg) / max(1, len(yu))))
+                        else:
+                            Xg_a, yg_a = Xg, yg
+                        pc, pm = BE.predict(cand, Xg_a), BE.predict(MB, Xg_a)
+                        accepted, gst = admit_decision(yg_a, pc, pm, admit, a, gboot, boot_rng)
+                        rec.update(gst)
+                        if gmin > 0 and rec["guard_min_class"] < gmin and sparse_pol != "evaluate":
+                            accepted = (sparse_pol == "accept"); rec["guard_sparse"] = True
+                        if accepted:
+                            MB = cand
+                    else:
+                        MB = cand; accepted = True
+
+                # ---- 3. online expert learns U_t (G_t still unseen by everyone) ----
+                if is_HR:                                         # part of G_t becomes a retention probe
+                    Xg_rest, Xp_, yg_rest, yp_ = split_chunk(Xg, yg, NC, seed, guard_frac=0.2)
                 else:
-                    MB = cand; accepted = True
+                    Xg_rest, yg_rest = Xg, yg
+                if OE is not None:
+                    OE.learn(Xu, yu)
+                if PE is not None and method == "PWPAE-fair":
+                    PE.learn(Xu, yu)
 
-            # ---- 3. online expert learns U_t (G_t still unseen by everyone) ----
-            if OE is not None:
-                OE.learn(Xu, yu)
-            if PE is not None and method == "PWPAE-fair":
-                PE.learn(Xu, yu)
+                # ---- 4. gate ------------------------------------------------------
+                if is_fix:
+                    rec.update(w_next=w)
+                elif is_hard:
+                    prev_winner = "B" if rf1B >= rf1O else "O"
+                    w = 1.0 if prev_winner == "B" else 0.0
+                    rec.update(w_next=w)
+                elif is_H:
+                    if is_HR:
+                        lam = float(getattr(a, "ret_lambda", 0.5))
+                        pX, pY = probe.get()
+                        if pX is not None and len(pY):
+                            rB, rO = BE.f1(MB, pX, pY), OE.f1(pX, pY)
+                            fB, fO = lam * rf1B + (1 - lam) * rB, lam * rf1O + (1 - lam) * rO
+                            rec.update(probe_f1_B=rB, probe_f1_O=rO, n_probe=int(len(pY)))
+                        else:
+                            fB, fO = rf1B, rf1O
+                    elif a.gate == "prequential":
+                        fB, fO = rf1B, rf1O
+                    else:
+                        fB, fO = BE.f1(MB, Xg, yg), OE.f1(Xg, yg)
+                    w_new = gate_weight(fB, fO, a.beta)
+                    w = a.w_ema * w_new + (1.0 - a.w_ema) * w
+                    prev_winner = "B" if fB >= fO else "O"
+                    rec.update(gate_f1_B=fB, gate_f1_O=fO, w_raw=w_new, w_next=w)
+                if is_DWM:
+                    # Kolter-Maloof update from the SAVED predictions of the released chunk
+                    nB = int((rel["sB"][keep].argmax(1) != yr).sum()); nO = int((rel["sO"][keep].argmax(1) != yr).sum())
+                    lwB += nB * np.log(a.beta_dwm); lwO += nO * np.log(a.beta_dwm)
+                    m_ = max(lwB, lwO); lwB -= m_; lwO -= m_          # normalise (log-space)
+                    prev_winner = "B" if rf1B >= rf1O else "O"     # for the f1_hard control
+                    rec.update(dwm_wrong_B=nB, dwm_wrong_O=nO, w_next=float(np.exp(lwB) / (np.exp(lwB) + np.exp(lwO))))
 
-            # ---- 4. gate ------------------------------------------------------
-            #   --gate prequential : each expert's F1 on this chunk BEFORE it learned
-            #                        it (step 1).  Measures adaptation to novelty
-            #                        directly; leakage-free by construction.
-            #   --gate guard       : both experts scored on the unseen G_t after
-            #                        learning U_t.  Measures within-stage fit and
-            #                        lags one stage under class emergence.
-            if is_H:
-                if a.gate == "prequential":
-                    fB, fO = f1B, f1O
+                # ---- 5. now the online experts may learn G_t as well -------------
+                if OE is not None:
+                    OE.learn(Xg_rest, yg_rest)
+                if PE is not None and method == "PWPAE-fair":
+                    PE.learn(Xg, yg)
+                if is_HR:
+                    buf.add(np.vstack([Xu, Xg_rest]), np.concatenate([yu, yg_rest])); probe.add(Xp_, yp_)
                 else:
-                    fB, fO = BE.f1(MB, Xg, yg), OE.f1(Xg, yg)
-                w_new = gate_weight(fB, fO, a.beta)
-                w = a.w_ema * w_new + (1.0 - a.w_ema) * w
-                prev_winner = "B" if fB >= fO else "O"
-                rec.update(gate_f1_B=fB, gate_f1_O=fO, w_raw=w_new, w_next=w)
-            if is_DWM:
-                # Kolter-Maloof update from the SAVED predictions, once per stage:
-                # each wrong record multiplies the expert's weight by beta_dwm.
-                nB = int((sB.argmax(1) != yb).sum()); nO = int((sO.argmax(1) != yb).sum())
-                lwB += nB * np.log(a.beta_dwm); lwO += nO * np.log(a.beta_dwm)
-                m_ = max(lwB, lwO); lwB -= m_; lwO -= m_          # normalise (log-space)
-                prev_winner = "B" if f1B >= f1O else "O"       # for the f1_hard control
-                rec.update(dwm_wrong_B=nB, dwm_wrong_O=nO, w_next=float(np.exp(lwB) / (np.exp(lwB) + np.exp(lwO))))
-
-            # ---- 5. now the online experts may learn G_t as well -------------
-            if OE is not None:
-                OE.learn(Xg, yg)
-            if PE is not None and method == "PWPAE-fair":
-                PE.learn(Xg, yg)
-            buf.add(Xb, yb)
+                    buf.add(Xr, yr)
             rec["sec_fit"] = time.time() - t_fit
 
             # ---- 6. retention: protected set vs INDEPENDENT historical set ----
@@ -502,8 +615,23 @@ def run_method(C, method, seed, a, Xtr, ytr, Xv, yv, Xhist, yhist, X_str, y_str,
             else:
                 rv, rh = BE.f1(MB, Xv, yv), BE.f1(MB, Xhist, yhist)
             rec.update(ret_val=rv, ret_hist=rh, accepted=accepted, attempted=attempted)
+            if dump is not None:
+                # expert scores on X_hist after this stage's updates: lets any combination rule's
+                # retention be replayed offline as well
+                dump["hB"].append(BE.scores(MB, Xhist).astype(np.float32)); dump["hO"].append(OE.scores(Xhist).astype(np.float32))
             rows.append(rec)
             gc.collect()
+    if dump is not None:
+        os.makedirs(a.dump_scores, exist_ok=True)
+        def _obj(L):
+            o = np.empty(len(L), dtype=object)
+            for i_, v_ in enumerate(L): o[i_] = v_
+            return o
+        np.savez_compressed(os.path.join(a.dump_scores, "%s_%s_s%d.npz" % (getattr(a, "_ds", "ds"), method, seed)),
+                            sB=_obj(dump["sB"]), sO=_obj(dump["sO"]),
+                            y=_obj(dump["y"]), hB=_obj(dump["hB"]),
+                            hO=_obj(dump["hO"]), yhist=yhist.astype(np.int16),
+                            val_f1=dump["val_f1"], beta=a.beta, w_ema=a.w_ema, NC=NC, label_delay=L)
     return rows
 
 
@@ -535,9 +663,29 @@ def main():
     ap.add_argument("--warm", type=int, default=4000,
                     help="init samples used to warm-start the online experts")
     ap.add_argument("--budget", type=int, default=None)
-    ap.add_argument("--order", choices=["file", "time"], default="file",
+    ap.add_argument("--prep", choices=["leakfree", "legacy"], default="leakfree",
+                    help="leakfree (v10): scaler/zero-variance fitted on train+calibration only, X_hist excluded; legacy reproduces v4")
+    ap.add_argument("--sampling", choices=["balanced", "natural"], default="balanced",
+                    help="balanced class-floor subsample (v4) or class priors of the released file")
+    ap.add_argument("--order", choices=["file", "time", "mixed", "blocks", "blocksbg"], default="file",
                     help="stream order: released-file order (default) or timestamp order (rerun 2)")
     ap.add_argument("--time-col", default=None, help="timestamp column name (auto-detected if omitted)")
+    ap.add_argument("--dump-scores", default=None,
+                    help="directory: save per-stage expert scores of every mixture arm (enables offline nested gate tuning)")
+    g = ap.add_argument_group("v10 protocol options (defaults reproduce v4)")
+    g.add_argument("--label-delay", type=int, default=0, help="labels of a chunk arrive L chunks after it is scored")
+    g.add_argument("--guard-frac", type=float, default=0.25, help="fraction of released labels held out as admission guard")
+    g.add_argument("--admit", choices=["strict", "margin", "bootstrap"], default="strict")
+    g.add_argument("--admit-margin", type=float, default=0.01)
+    g.add_argument("--admit-conf", type=float, default=0.9)
+    g.add_argument("--guard-boot", type=int, default=0, help="bootstrap resamples for decision-stability statistics")
+    g.add_argument("--guard-min-support", type=int, default=0)
+    g.add_argument("--sparse-policy", choices=["evaluate", "accept", "reject"], default="evaluate",
+                   help="decision when the guard has fewer than --guard-min-support records in some present class")
+    g.add_argument("--label-frac", type=float, default=1.0, help="fraction of released records that carry a label")
+    g.add_argument("--poison-rate", type=float, default=0.0, help="fraction of released labels flipped to another class")
+    g.add_argument("--probe-per-class", type=int, default=30, help="CADENCE-HR retention probe size per class")
+    g.add_argument("--ret-lambda", type=float, default=0.5, help="CADENCE-HR: weight of prequential F1 vs probe F1")
     ap.add_argument("--out", default="hybrid_results.csv")
     a = ap.parse_args()
 
@@ -545,6 +693,7 @@ def main():
     T = load(a.temporal, "cadence_temporal")
     C = T.load_core(a.core); R = T.load_runner(a.runner)
     C.DS_CONFIGS.setdefault("CICIDS2017_chrono", dict(CHRONO_CONFIG))
+    C.DS_CONFIGS.setdefault("UNSW_NB15_chrono", dict(UNSW_CHRONO)); C.DS_CONFIGS.setdefault("TON_IoT_chrono", dict(TON_CHRONO))
     R.remap_paths(C, a.data_root)
 
     rows = []
@@ -556,31 +705,41 @@ def main():
             if a.budget:
                 C.DS_CONFIGS[ds]["n_samples"] = a.budget
             try:
-                Xtr_full, Xv, ytr_full, yv, X_str, y_str, NC = T.load_temporal(C, R, ds, seed, order=a.order, time_col=a.time_col)
+                if a.prep == "leakfree":
+                    Xtr, Xv, ytr, yv, Xhist, yhist, X_str, y_str, NC = T.load_temporal(
+                        C, R, ds, seed, order=a.order, time_col=a.time_col, sampling=a.sampling, hist_frac=a.hist_frac)
+                    Xtr_full = Xtr
+                else:
+                    Xtr_full, Xv, ytr_full, yv, X_str, y_str, NC = T.load_temporal(
+                        C, R, ds, seed, order=a.order, time_col=a.time_col, sampling=a.sampling)
             except ValueError as e:
                 print("    SKIP:", e, flush=True); continue
-            mn = np.bincount(ytr_full, minlength=NC).min()
-            try:
-                Xtr, Xhist, ytr, yhist = tts(Xtr_full, ytr_full, test_size=a.hist_frac,
-                                             random_state=seed,
-                                             stratify=ytr_full if mn >= 2 else None)
-            except Exception:
-                Xtr, Xhist, ytr, yhist = tts(Xtr_full, ytr_full, test_size=a.hist_frac,
-                                             random_state=seed)
+            if a.prep == "legacy":
+                mn = np.bincount(ytr_full, minlength=NC).min()
+                try:
+                    Xtr, Xhist, ytr, yhist = tts(Xtr_full, ytr_full, test_size=a.hist_frac,
+                                                 random_state=seed,
+                                                 stratify=ytr_full if mn >= 2 else None)
+                except Exception:
+                    Xtr, Xhist, ytr, yhist = tts(Xtr_full, ytr_full, test_size=a.hist_frac,
+                                                 random_state=seed)
             print("    train=%d val=%d hist=%d stream=%d classes=%d"
                   % (len(ytr), len(yv), len(yhist), len(y_str), NC), flush=True)
+            a._ds = ds
             for m in a.methods:
                 t0 = time.time()
                 try:
                     rr = run_method(C, m, seed, a, Xtr, ytr, Xv, yv, Xhist, yhist,
                                     X_str, y_str, NC)
                     for r in rr:
-                        r.update(dataset=ds, seed=seed, method=m, order=a.order)
+                        r.update(dataset=ds, seed=seed, method=m, order=a.order, prep=a.prep, sampling=a.sampling,
+                                 label_delay=a.label_delay, substages=a.substages, guard_frac=a.guard_frac,
+                                 admit=a.admit, label_frac=a.label_frac, poison_rate=a.poison_rate)
                         rows.append(r)
                     pd.DataFrame(rows).to_csv(a.out, index=False)
                     d = pd.DataFrame(rr)
                     msg = "    %-12s CL-F1=%.4f  ret_hist=%.4f" % (m, d.f1.mean(), d.ret_hist.mean())
-                    if m in ("CADENCE-H", "CADENCE-H-ng", "DWM", "CADENCE-H-srp", "DWM-srp"):
+                    if m in ("CADENCE-H", "CADENCE-H-ng", "DWM", "CADENCE-H-srp", "DWM-srp", "HardSel", "CADENCE-HR") or m.startswith("FixW-"):
                         msg += "  |  F_B=%.4f F_O=%.4f  w=%.2f  fix50=%.4f hard=%.4f disagree=%.3f union=%.3f" % (
                             d.f1_B.mean(), d.f1_O.mean(), d.w.mean(), d.f1_fix50.mean(), d.f1_hard.mean(),
                             d.disagree.mean(), d.oracle_union.mean())

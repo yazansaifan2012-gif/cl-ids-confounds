@@ -20,7 +20,7 @@
 #   5. writes one CSV and prints the class counts of both files side by side
 # =============================================================================
 import argparse, glob, os, re, sys
-import pandas as pd
+import numpy as np, pandas as pd
 
 DAY_ORDER = ["monday", "tuesday", "wednesday", "thursday-workinghours-morning", "thursday-workinghours-afternoon",
              "friday-workinghours-morning", "friday-workinghours-afternoon-portscan", "friday-workinghours-afternoon-ddos"]
@@ -70,9 +70,20 @@ def main():
             dropped[lbl] = dropped.get(lbl, 0) + int(n)
         df = df[g.notna()].copy(); df["Attack Type"] = g[g.notna()].values
         df = df.drop(columns=["Label"])
+        # The release writes hours without AM/PM (capture ran about 08:00-17:00): 01:00-07:59 means afternoon.
+        t = pd.to_datetime(df["Timestamp"].astype(str).str.strip(), dayfirst=True, errors="coerce", format="mixed")
+        pm = t.dt.hour.between(1, 7); t = t + pd.to_timedelta(pm.astype(int) * 12, unit="h")
+        df["Timestamp"] = (t - pd.Timestamp("1970-01-01")).dt.total_seconds(); df = df[df["Timestamp"].notna()]
+        print("     %s -> %s   (%d rows moved to PM)" % (t.min(), t.max(), int(pm.sum())))
         print("  %-62s %8d rows kept" % (os.path.basename(f), len(df)), flush=True)
         frames.append(df)
     out = pd.concat(frames, ignore_index=True)
+    # Raw flows with zero duration carry Infinity/NaN rates (Flow Bytes/s, Flow Packets/s): drop those rows,
+    # otherwise the loader would turn Infinity into 3.4e38.
+    n = out.select_dtypes("number"); bad = ~np.isfinite(n.to_numpy(dtype="float64", na_value=np.nan)).all(axis=1)
+    print("\nrows with Infinity/NaN values dropped: %d %s" % (bad.sum(), out.loc[bad, "Attack Type"].value_counts().to_dict()))
+    print("columns concerned:", [c for c in n if not np.isfinite(n[c]).all()], "| text columns left:", [c for c in out.select_dtypes(exclude="number")])
+    out = out[~bad]
     os.makedirs(os.path.dirname(a.out), exist_ok=True); out.to_csv(a.out, index=False)
     print("\n[written] %s  (%d rows, %d columns)" % (a.out, len(out), out.shape[1]))
     if dropped:

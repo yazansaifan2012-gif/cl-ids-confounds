@@ -34,7 +34,32 @@ def parse_time(series):
     t=pd.to_datetime(series.astype(str).str.strip(),errors="coerce",dayfirst=True)
     return t.astype("int64",errors="ignore") if t.notna().any() else pd.to_numeric(series,errors="coerce")
 
-def load_temporal(C, R, ds, seed, init_frac=0.45, order="file", time_col=None):
+def _natural_take(cnt, budget, floor=2):
+    """Class quotas proportional to the released file's class priors (v10 'natural' sampling)."""
+    N = sum(cnt.values())
+    if budget >= N:
+        return dict(cnt)
+    return {k: max(min(v, floor), int(round(v * budget / N))) for k, v in cnt.items()}
+
+BENIGN={"normal","benign","normal traffic","legitimate"}
+
+def synthetic_order(labels, order, seed):
+    """Controlled stream orders on the SAME sampled records (v10, reviewers' synthetic-stream request).
+    mixed    : random permutation, no class blocks
+    blocks   : one contiguous block per class, class order drawn from the seed
+    blocksbg : attack classes in blocks (same class order as 'blocks'), benign records spread evenly at random"""
+    r=np.random.default_rng(70000+seed); y=np.asarray(labels).astype(str); n=len(y)
+    if order=="mixed": return r.permutation(n),None
+    cl=np.array(sorted(set(y))); cl=cl[r.permutation(len(cl))]
+    if order=="blocks": return np.concatenate([np.where(y==c)[0] for c in cl]),list(cl)
+    bg=[c for c in cl if c.strip().lower() in BENIGN]
+    if len(bg)!=1: raise ValueError("blocksbg: expected exactly one benign class, found %s in %s"%(bg,list(cl)))
+    core=np.concatenate([np.where(y==c)[0] for c in cl if c!=bg[0]]); ib=np.where(y==bg[0])[0]
+    pos=np.r_[(np.arange(len(core))+.5)/len(core),r.random(len(ib))]
+    return np.r_[core,ib][np.argsort(pos,kind="stable")],[c for c in cl if c!=bg[0]]
+
+def load_temporal(C, R, ds, seed, init_frac=0.45, order="file", time_col=None,
+                  sampling="balanced", hist_frac=None):
     """Order-preserving balanced sample -> init (earliest) + ordered stream.
     order='file' : rows in released-file order (default; the v3/v4 streams)
     order='time' : rows sorted by a timestamp column (auto-detected or --time-col);
@@ -50,9 +75,14 @@ def load_temporal(C, R, ds, seed, init_frac=0.45, order="file", time_col=None):
         print("  [order=time] %s sorted by '%s' (%d rows, %d unparseable placed last)" % (ds, tc, len(df), nbad), flush=True)
     df["__ord"]=np.arange(len(df))
     cnt={str(k):int(v) for k,v in df[lab].astype(str).value_counts().items()}
-    take=R._waterfill(cnt,budget)
+    if sampling=="natural" and os.path.exists(path+".counts.json"):   # pre-thinned file: use the TRUE class counts
+        import json; cnt={str(k):int(v) for k,v in json.load(open(path+".counts.json")).items()}
+    take=R._waterfill(cnt,budget) if sampling=="balanced" else _natural_take(cnt,budget)
     parts=[g.sample(n=min(take.get(str(c),2),len(g)),random_state=seed) for c,g in df.groupby(df[lab].astype(str),sort=False)]
     s=pd.concat(parts).sort_values("__ord").reset_index(drop=True); s=s.drop(columns="__ord"); del df,parts; gc.collect()
+    if order in ("mixed","blocks","blocksbg"):
+        perm,co=synthetic_order(s[lab].astype(str).values,order,seed); s=s.iloc[perm].reset_index(drop=True)
+        print("  [order=%s] %s seed %d%s"%(order,ds,seed,"" if co is None else " class order: "+" > ".join(co)),flush=True)
     le=C.LabelEncoder(); y=le.fit_transform(s[lab].astype(str))
     drop=[c for c in cfg["drop_cols"]+[lab] if c in s.columns]; s=s.drop(columns=drop)
     for col in s.columns:
@@ -60,6 +90,22 @@ def load_temporal(C, R, ds, seed, init_frac=0.45, order="file", time_col=None):
     for col in s.columns: s[col]=pd.to_numeric(s[col],errors="coerce").fillna(0)
     X=np.nan_to_num(s.values.astype(np.float32)); NC=int(len(le.classes_)); del s; gc.collect()
     n=len(X); i1=int(n*init_frac); X_init,y_init=X[:i1],y[:i1]; X_str,y_str=X[i1:],y[i1:]
+    if hist_frac is not None:
+        # v10 LEAK-FREE preprocessing: the index partitions are identical to the legacy path
+        # (same seeds, same stratification), but zero-variance removal and the scaler are fitted
+        # on training + calibration records only; X_hist never touches any fitted statistic.
+        from sklearn.model_selection import train_test_split
+        idx=np.arange(len(y_init))
+        try: itr,iv=train_test_split(idx,test_size=0.15,random_state=seed,stratify=y_init)
+        except Exception: itr,iv=train_test_split(idx,test_size=0.15,random_state=seed)
+        mn=np.bincount(y_init[itr],minlength=NC).min() if len(itr) else 0
+        try: itr2,ih=train_test_split(itr,test_size=hist_frac,random_state=seed,stratify=y_init[itr] if mn>=2 else None)
+        except Exception: itr2,ih=train_test_split(itr,test_size=hist_frac,random_state=seed)
+        fit_idx=np.concatenate([itr2,iv])
+        nzv=X_init[fit_idx].var(0)>1e-6
+        sc=C.RobustScaler(quantile_range=(5,95)).fit(X_init[fit_idx][:,nzv])
+        tf=lambda A: np.nan_to_num(sc.transform(A[:,nzv]).astype(np.float32))
+        return tf(X_init[itr2]),tf(X_init[iv]),y_init[itr2],y_init[iv],tf(X_init[ih]),y_init[ih],tf(X_str),y_str,NC
     nzv=X_init.var(0)>1e-6; X_init,X_str=X_init[:,nzv],X_str[:,nzv]
     sc=C.RobustScaler(quantile_range=(5,95)).fit(X_init)
     X_init=np.nan_to_num(sc.transform(X_init).astype(np.float32)); X_str=np.nan_to_num(sc.transform(X_str).astype(np.float32))
