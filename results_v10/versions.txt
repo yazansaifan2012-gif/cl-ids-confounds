@@ -1,0 +1,7 @@
+python 3.11.9
+xgboost 3.2.0
+river 0.25.0
+sklearn 1.8.0
+numpy 2.4.4
+scipy 1.17.1
+pandas 3.0.2

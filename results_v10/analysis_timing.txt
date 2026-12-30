@@ -1,0 +1,96 @@
+K=8,L=0 run twice, max diff: 0.0
+
+===== pooled (block-ordered streams | mixed streams)
+updates/stage L  mean delay   ARF  PWPAE-fair  CADENCE-R  CADENCE-H  ARF.  PWPAE-fair.  CADENCE-R.  CADENCE-H.
+           16 0       0.031 0.956       0.956      0.921      0.961 0.590        0.564       0.723       0.722
+            8 0       0.062 0.928       0.927      0.897      0.938 0.587        0.562       0.724       0.724
+            4 0       0.125 0.849       0.845      0.826      0.874 0.589        0.561       0.725       0.726
+            8 1       0.188 0.832       0.824      0.809      0.859 0.579        0.557       0.722       0.722
+            2 0       0.250 0.800       0.795      0.801      0.810 0.568        0.558       0.727       0.727
+            8 2       0.312 0.749       0.738      0.736      0.778 0.575        0.552       0.722       0.722
+            1 0       0.500 0.544       0.551      0.632      0.581 0.577        0.550       0.728       0.728
+            8 4       0.562 0.595       0.582      0.595      0.622 0.570        0.547       0.721       0.722
+            8 8       1.062 0.319       0.303      0.348      0.335 0.565        0.540       0.722       0.723
+
+===== f1_stage (block-ordered streams | mixed streams)
+updates/stage L  mean delay   ARF  PWPAE-fair  CADENCE-R  CADENCE-H  ARF.  PWPAE-fair.  CADENCE-R.  CADENCE-H.
+           16 0       0.031 0.804       0.794      0.345      0.710 0.568        0.544       0.705       0.704
+            8 0       0.062 0.752       0.721      0.328      0.697 0.564        0.541       0.706       0.706
+            4 0       0.125 0.660       0.626      0.311      0.610 0.565        0.541       0.707       0.708
+            8 1       0.188 0.632       0.587      0.283      0.577 0.559        0.537       0.704       0.705
+            2 0       0.250 0.581       0.556      0.313      0.537 0.547        0.537       0.710       0.710
+            8 2       0.312 0.551       0.512      0.261      0.490 0.556        0.533       0.704       0.704
+            1 0       0.500 0.348       0.333      0.244      0.356 0.554        0.528       0.710       0.710
+            8 4       0.562 0.392       0.375      0.213      0.321 0.553        0.531       0.704       0.705
+            8 8       1.062 0.181       0.169      0.109      0.143 0.546        0.523       0.707       0.707
+
+===== same delay, different update frequency: K=8,L=4 (delay .56, 8 updates) minus K=1,L=0 (delay .50, 1 update)
+pooled   ARF         -0.002 +0.184 -0.032 -0.047 +0.023 +0.002  block +0.050 mixed -0.007
+pooled   PWPAE-fair  -0.024 +0.183 -0.068 -0.014 +0.019 -0.014  block +0.030 mixed -0.003
+pooled   CADENCE-R   -0.021 -0.016 -0.073 -0.008 -0.007 -0.007  block -0.037 mixed -0.007
+pooled   CADENCE-H   +0.009 +0.131 -0.015 -0.008 -0.006 -0.005  block +0.042 mixed -0.007
+f1_stage ARF         +0.002 +0.129 +0.003 -0.030 +0.021 +0.003  block +0.045 mixed -0.002
+f1_stage PWPAE-fair  +0.002 +0.119 +0.005 -0.009 +0.027 -0.011  block +0.042 mixed +0.002
+f1_stage CADENCE-R   -0.019 -0.034 -0.040 -0.003 -0.007 -0.007  block -0.031 mixed -0.005
+f1_stage CADENCE-H   -0.090 +0.017 -0.031 -0.003 -0.006 -0.005  block -0.035 mixed -0.005
+===== same update frequency, different delay: K=8, L=0 minus L=8
+pooled   ARF         +0.413 +0.861 +0.555 +0.056 +0.008 +0.002  block +0.610 mixed +0.022
+pooled   PWPAE-fair  +0.436 +0.867 +0.568 +0.056 +0.006 +0.006  block +0.624 mixed +0.022
+pooled   CADENCE-R   +0.349 +0.740 +0.557 +0.005 +0.001 -0.002  block +0.549 mixed +0.002
+pooled   CADENCE-H   +0.373 +0.857 +0.578 +0.006 -0.001 -0.002  block +0.603 mixed +0.001
+f1_stage ARF         +0.453 +0.691 +0.569 +0.043 +0.009 +0.001  block +0.571 mixed +0.018
+f1_stage PWPAE-fair  +0.490 +0.602 +0.565 +0.043 +0.007 +0.004  block +0.552 mixed +0.018
+f1_stage CADENCE-R   +0.271 +0.218 +0.167 -0.001 +0.002 -0.002  block +0.218 mixed -0.000
+f1_stage CADENCE-H   +0.441 +0.663 +0.561 -0.001 +0.000 -0.002  block +0.555 mixed -0.001
+
+===== PWPAE immediate per-record vs stage-end (K=1)
+pooled
+dataset            CICIDS2017  Edge_IIoTset  TON_IoT  UNSW_NB15  IoT23  MQTTset   MEAN
+method                                                                                
+PWPAE-interleaved       0.986         0.987    0.992      0.385  0.511    0.828  0.782
+PWPAE-fair              0.726         0.240    0.689      0.329  0.490    0.831  0.551
+difference              0.261         0.747    0.303      0.057  0.021   -0.003  0.231
+f1_stage
+dataset            CICIDS2017  Edge_IIoTset  TON_IoT  UNSW_NB15  IoT23  MQTTset   MEAN
+method                                                                                
+PWPAE-interleaved       0.880         0.789    0.914      0.335  0.506    0.826  0.708
+PWPAE-fair              0.521         0.148    0.329      0.279  0.479    0.828  0.430
+difference              0.359         0.641    0.585      0.057  0.027   -0.002  0.278
+acc
+dataset            CICIDS2017  Edge_IIoTset  TON_IoT  UNSW_NB15  IoT23  MQTTset   MEAN
+method                                                                                
+PWPAE-interleaved       0.987         0.988    0.993      0.443  0.701    0.823  0.823
+PWPAE-fair              0.684         0.220    0.692      0.413  0.669    0.822  0.583
+difference              0.303         0.768    0.302      0.031  0.032    0.001  0.239
+
+===== rank of the 4 methods (mean over 6 streams), 1 = best
+method         ARF  PWPAE-fair  CADENCE-R  CADENCE-H
+pooled K16 L0    3           4          2          1
+pooled K8 L0     3           4          2          1
+pooled K4 L0     3           4          2          1
+pooled K2 L0     3           4          2          1
+pooled K1 L0     3           4          1          2
+pooled K8 L4     3           4          2          1
+pooled K8 L8     3           4          1          2
+f1_sta K16 L0    2           3          4          1
+f1_sta K8 L0     2           3          4          1
+f1_sta K4 L0     2           3          4          1
+f1_sta K2 L0     2           3          4          1
+f1_sta K1 L0     3           4          2          1
+f1_sta K8 L4     2           4          3          1
+f1_sta K8 L8     3           4          2          1
+
+winner by dataset
+     dataset   metric  fast labels K16    stage end K1       late K8 L8
+  CICIDS2017   pooled  CADENCE-R 0.973 CADENCE-R 0.775  CADENCE-R 0.609
+  CICIDS2017 f1_stage PWPAE-fair 0.841 CADENCE-H 0.533        ARF 0.356
+Edge_IIoTset   pooled PWPAE-fair 0.951 CADENCE-R 0.410  CADENCE-H 0.073
+Edge_IIoTset f1_stage        ARF 0.710 CADENCE-H 0.202 PWPAE-fair 0.020
+     TON_IoT   pooled  CADENCE-H 0.961 CADENCE-R 0.709  CADENCE-R 0.373
+     TON_IoT f1_stage        ARF 0.861       ARF 0.352        ARF 0.172
+   UNSW_NB15   pooled  CADENCE-H 0.590 CADENCE-H 0.590  CADENCE-H 0.582
+   UNSW_NB15 f1_stage  CADENCE-H 0.536 CADENCE-H 0.537  CADENCE-R 0.536
+       IoT23   pooled  CADENCE-R 0.693 CADENCE-H 0.699  CADENCE-H 0.695
+       IoT23 f1_stage  CADENCE-R 0.693 CADENCE-H 0.697  CADENCE-H 0.694
+     MQTTset   pooled  CADENCE-H 0.888 CADENCE-H 0.896  CADENCE-H 0.892
+     MQTTset f1_stage  CADENCE-H 0.888 CADENCE-H 0.896  CADENCE-H 0.892
