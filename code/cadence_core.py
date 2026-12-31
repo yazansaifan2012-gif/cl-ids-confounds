@@ -926,7 +926,7 @@ def load_and_split(ds_key: str, seed: int = SEED):
     df    = df.drop(columns=drop)
 
     for col in df.columns:
-        if df[col].dtype == object:
+        if not pd.api.types.is_numeric_dtype(df[col]):   # also catches the text type of pandas 3
             le2 = LabelEncoder()
             df[col] = le2.fit_transform(df[col].astype(str).fillna("NA"))
     for col in df.columns:

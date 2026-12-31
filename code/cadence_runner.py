@@ -101,7 +101,7 @@ def load_balanced(C, ds_key, seed, lowmem=False, budget=None):
     drop = [c for c in cfg["drop_cols"] + [label_col] if c in df.columns]
     df = df.drop(columns=drop)
     for col in df.columns:
-        if df[col].dtype == object:
+        if not pd.api.types.is_numeric_dtype(df[col]):   # also catches the text type of pandas 3
             df[col] = C.LabelEncoder().fit_transform(df[col].astype(str).fillna("NA"))
     for col in df.columns:
         df[col] = pd.to_numeric(df[col], errors="coerce").fillna(0)

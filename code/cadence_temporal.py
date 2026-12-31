@@ -70,6 +70,14 @@ def fixed_init_order(labels, order, seed, init_frac=0.45):
     pos=np.r_[(np.arange(len(core))+.5)/len(core),r.random(len(ib))]
     return np.r_[p[:i1],st[np.r_[core,ib][np.argsort(pos,kind="stable")]]],[c for c in cl if c!=bg[0]]
 
+PAYLOAD=["tcp.payload","tcp.options","mqtt.msg"]       # raw packet content, never a feature
+
+def text_levels(col):
+    """Text column -> clean strings, identical under pandas 2 (object) and pandas 3 (str).
+    Values that are numbers are written in one form: merged files spell zero as '0' in some classes and '0.0' in others,
+    which would reveal the class."""
+    o=col.astype(object); z=pd.to_numeric(o,errors="coerce"); return np.array(["NA" if pd.isna(v) else ("%.10g"%n if not pd.isna(n) else str(v).strip()) for v,n in zip(o,z)],dtype=object)
+
 def load_temporal(C, R, ds, seed, init_frac=0.45, order="file", time_col=None,
                   sampling="balanced", hist_frac=None):
     """Order-preserving balanced sample -> init (earliest) + ordered stream.
@@ -96,17 +104,12 @@ def load_temporal(C, R, ds, seed, init_frac=0.45, order="file", time_col=None,
         yl=s[lab].astype(str).values
         perm,co=fixed_init_order(yl,order,seed,init_frac) if order.endswith("_fix") else synthetic_order(yl,order,seed); s=s.iloc[perm].reset_index(drop=True)
         print("  [order=%s] %s seed %d%s"%(order,ds,seed,"" if co is None else " class order: "+" > ".join(co)),flush=True)
-    le=C.LabelEncoder(); y=le.fit_transform(s[lab].astype(str))
-    drop=[c for c in cfg["drop_cols"]+[lab] if c in s.columns]; s=s.drop(columns=drop)
-    for col in s.columns:
-        if s[col].dtype==object: s[col]=C.LabelEncoder().fit_transform(s[col].astype(str).fillna("NA"))
-    for col in s.columns: s[col]=pd.to_numeric(s[col],errors="coerce").fillna(0)
-    X=np.nan_to_num(s.values.astype(np.float32)); NC=int(len(le.classes_)); del s; gc.collect()
-    n=len(X); i1=int(n*init_frac); X_init,y_init=X[:i1],y[:i1]; X_str,y_str=X[i1:],y[i1:]
+    le=C.LabelEncoder(); y=le.fit_transform(s[lab].astype(str)); NC=int(len(le.classes_)); n=len(y); i1=int(n*init_frac); y_init,y_str=y[:i1],y[i1:]
+    s=s.drop(columns=[c for c in cfg["drop_cols"]+[lab]+PAYLOAD if c in s.columns])
+    text=[c for c in s.columns if not pd.api.types.is_numeric_dtype(s[c])]     # 'dtype==object' misses text columns in pandas 3
     if hist_frac is not None:
-        # v10 LEAK-FREE preprocessing: the index partitions are identical to the legacy path
-        # (same seeds, same stratification), but zero-variance removal and the scaler are fitted
-        # on training + calibration records only; X_hist never touches any fitted statistic.
+        # v10 LEAK-FREE preprocessing: text codes, zero-variance removal and the scaler are fitted on training + calibration
+        # records only; X_hist never touches any fitted statistic. (index partitions as in the legacy path)
         from sklearn.model_selection import train_test_split
         idx=np.arange(len(y_init))
         try: itr,iv=train_test_split(idx,test_size=0.15,random_state=seed,stratify=y_init)
@@ -115,6 +118,14 @@ def load_temporal(C, R, ds, seed, init_frac=0.45, order="file", time_col=None,
         try: itr2,ih=train_test_split(itr,test_size=hist_frac,random_state=seed,stratify=y_init[itr] if mn>=2 else None)
         except Exception: itr2,ih=train_test_split(itr,test_size=hist_frac,random_state=seed)
         fit_idx=np.concatenate([itr2,iv])
+    fit=fit_idx if hist_frac is not None else np.arange(n)
+    for col in text:
+        if s[col].astype(object).iloc[fit].nunique()>64 and pd.to_numeric(s[col].astype(object),errors="coerce").iloc[fit].notna().mean()>=.95: continue   # a number with stray text, e.g. a port: stays numeric below
+        v=text_levels(s[col]); code={k:i for i,k in enumerate(sorted(set(v[fit])))}; s[col]=np.array([code.get(k,-1) for k in v],dtype=np.int64)   # -1: value not seen in the initial set
+    for col in s.columns: s[col]=pd.to_numeric(s[col] if pd.api.types.is_numeric_dtype(s[col]) else s[col].astype(object),errors="coerce").fillna(0)
+    X=np.nan_to_num(s.values.astype(np.float32)); del s; gc.collect(); X_init,X_str=X[:i1],X[i1:]
+    if os.environ.get("CADENCE_SHOW_FEATURES"): print("  [features] %s: %d columns, %d text: %s"%(ds,X.shape[1],len(text),", ".join(text) or "none"),flush=True)
+    if hist_frac is not None:
         nzv=X_init[fit_idx].var(0)>1e-6
         sc=C.RobustScaler(quantile_range=(5,95)).fit(X_init[fit_idx][:,nzv])
         tf=lambda A: np.nan_to_num(sc.transform(A[:,nzv]).astype(np.float32))
