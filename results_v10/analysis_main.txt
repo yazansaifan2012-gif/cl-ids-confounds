@@ -3,102 +3,102 @@
 
 -- f1 paired difference (* = 95% seed CI excludes 0); last col P(worse/equal within .01/better)
                                 contrast CICIDS2 Edge_II TON_IoT UNSW_NB   IoT23 MQTTset   mean  >0          Bayes
-Label timing: interleaved - fair (PWPAE) +0.354* +0.646* +0.600* +0.055* +0.010  +0.002  +0.278 6/6 0.00/0.02/0.98
-            Guard leak: leaky - disjoint -0.002  +0.000  +0.000  +0.000  -0.003  -0.003* -0.001 1/6 0.00/1.00/0.00
-         Guard value: CADENCE-R - ER-XGB +0.002  +0.000  +0.000  -0.000  +0.003  +0.003* +0.001 3/6 0.00/1.00/0.00
-           Guard value: CADENCE-H - H-ng +0.005  +0.000  +0.000  -0.000  +0.003  +0.003* +0.002 3/6 0.00/1.00/0.00
-      Guard value (no buffer): B - Naive +0.044* +0.000  +0.000  +0.058* +0.036* +0.008* +0.024 4/6 0.00/0.19/0.81
-        Rehearsal: CADENCE-R - CADENCE-B -0.002  -0.139* -0.212* +0.015* +0.012  +0.002  -0.054 3/6 0.57/0.38/0.05
-               Rehearsal: ER-XGB - Naive +0.040  -0.139* -0.212* +0.074* +0.045* +0.007* -0.031 4/6 0.54/0.02/0.45
-                      Gate - fixed w=0.3 -0.069* +0.026  -0.010  +0.032* +0.020* +0.005* +0.001 4/6 0.29/0.11/0.60
-                      Gate - fixed w=0.5 +0.028  +0.053* +0.105* -0.006* -0.007* +0.000  +0.029 4/6 0.00/0.20/0.80
-                   Gate - hard selection +0.027* -0.012  -0.013* +0.000* +0.000* +0.001  +0.001 4/6 0.02/0.92/0.06
-                              Gate - DWM +0.099* +0.038* +0.103* +0.000* +0.000* +0.001  +0.040 6/6 0.00/0.20/0.80
-                 Gate - batch expert (R) +0.106* +0.016  +0.160* +0.000* +0.000* +0.001  +0.047 6/6 0.00/0.44/0.56
-              Gate - online expert (ARF) -0.000  +0.043  -0.019* +0.223* +0.194* +0.065* +0.084 4/6 0.00/0.03/0.97
-                        Gate - CADENCE-B +0.105* -0.123* -0.051* +0.015* +0.012  +0.003  -0.007 4/6 0.49/0.13/0.38
-                  Retention gate: HR - H -0.065* +0.031  -0.146* +0.006  +0.005* -0.001  -0.028 3/6 0.60/0.29/0.11
+Label timing: interleaved - fair (PWPAE) +0.354* +0.639* +0.606* +0.055* +0.010  -0.001  +0.277 5/6 0.00/0.02/0.98
+            Guard leak: leaky - disjoint -0.002  +0.000  +0.000  -0.002  -0.003  -0.006* -0.002 1/6 0.00/1.00/0.00
+         Guard value: CADENCE-R - ER-XGB +0.002  +0.000  -0.000  +0.002  +0.003  +0.007* +0.002 4/6 0.00/1.00/0.00
+           Guard value: CADENCE-H - H-ng +0.005  +0.000  -0.000  +0.002  +0.003  +0.007* +0.003 4/6 0.00/1.00/0.00
+      Guard value (no buffer): B - Naive +0.044* +0.000  +0.000  +0.061* +0.036* +0.015* +0.026 4/6 0.00/0.14/0.86
+        Rehearsal: CADENCE-R - CADENCE-B -0.002  -0.111* -0.216* +0.008  +0.012  +0.000  -0.051 3/6 0.55/0.43/0.02
+               Rehearsal: ER-XGB - Naive +0.040  -0.111* -0.216* +0.068* +0.045* +0.009* -0.028 4/6 0.54/0.02/0.45
+                      Gate - fixed w=0.3 -0.069* -0.018* -0.010  +0.031* +0.020* +0.012* -0.006 3/6 0.46/0.19/0.35
+                      Gate - fixed w=0.5 +0.028  +0.012  +0.110* -0.004  -0.007* -0.001  +0.023 3/6 0.00/0.44/0.56
+                   Gate - hard selection +0.027* -0.067* -0.014* +0.000  +0.000* +0.000  -0.009 4/6 0.26/0.64/0.10
+                              Gate - DWM +0.099* -0.046  +0.088* +0.000  +0.000* +0.000  +0.024 5/6 0.11/0.29/0.60
+                 Gate - batch expert (R) +0.106* -0.050* +0.167* +0.000  +0.000* +0.000  +0.037 5/6 0.11/0.29/0.60
+              Gate - online expert (ARF) -0.000  -0.009  -0.021* +0.239* +0.194* +0.156* +0.093 3/6 0.05/0.08/0.87
+                        Gate - CADENCE-B +0.105* -0.161* -0.048* +0.008  +0.012  +0.000  -0.014 4/6 0.54/0.17/0.28
+                  Retention gate: HR - H -0.065* +0.055* -0.150* -0.003  +0.005* -0.001  -0.026 2/6 0.54/0.34/0.12
 
 -- ret_hist paired difference (* = 95% seed CI excludes 0); last col P(worse/equal within .01/better)
                                 contrast CICIDS2 Edge_II TON_IoT UNSW_NB   IoT23 MQTTset   mean  >0          Bayes
-Label timing: interleaved - fair (PWPAE) -0.029* -0.015* -0.006* -0.004  +0.000  -0.001  -0.009 1/6 0.24/0.76/0.00
-            Guard leak: leaky - disjoint -0.000  +0.000  +0.000  -0.001  -0.007* -0.003* -0.002 0/6 0.00/1.00/0.00
-         Guard value: CADENCE-R - ER-XGB +0.000  +0.000  +0.000  +0.001  +0.007* +0.003* +0.002 4/6 0.00/1.00/0.00
-           Guard value: CADENCE-H - H-ng +0.008  +0.000  +0.000  +0.001  +0.006* +0.002* +0.003 4/6 0.00/1.00/0.00
-      Guard value (no buffer): B - Naive +0.060* +0.000  +0.000  +0.129* +0.061* +0.009* +0.043 4/6 0.00/0.19/0.81
-        Rehearsal: CADENCE-R - CADENCE-B +0.670* +0.604* +0.596* +0.081* +0.012  +0.003  +0.328 6/6 0.00/0.02/0.98
-               Rehearsal: ER-XGB - Naive +0.730* +0.604* +0.596* +0.208* +0.066* +0.009* +0.369 6/6 0.00/0.01/0.99
-                      Gate - fixed w=0.3 +0.125* +0.175* +0.041* +0.111* +0.027* +0.005* +0.081 6/6 0.00/0.01/0.99
-                      Gate - fixed w=0.5 -0.451* -0.113* -0.365* +0.016* +0.004  -0.000  -0.152 2/6 0.86/0.12/0.02
-                   Gate - hard selection +0.015  -0.015  +0.045* +0.000  -0.000  +0.001  +0.008 4/6 0.00/0.80/0.20
-                              Gate - DWM -0.463* -0.102* -0.315* +0.000  -0.000  +0.001  -0.147 2/6 0.80/0.20/0.00
-                 Gate - batch expert (R) -0.485* -0.414* -0.537* +0.000  -0.000  +0.001  -0.239 2/6 0.80/0.20/0.00
-              Gate - online expert (ARF) +0.201* +0.178* +0.054* +0.368* +0.190* +0.066* +0.176 6/6 0.00/0.00/1.00
-                        Gate - CADENCE-B +0.185* +0.191* +0.058* +0.081* +0.012  +0.003  +0.088 6/6 0.00/0.02/0.98
-                  Retention gate: HR - H +0.424* +0.397* +0.473* -0.000  +0.003  -0.001  +0.216 4/6 0.00/0.20/0.80
+Label timing: interleaved - fair (PWPAE) -0.029* -0.014* -0.006* -0.002  +0.000  -0.006  -0.009 1/6 0.19/0.81/0.00
+            Guard leak: leaky - disjoint -0.000  +0.000  +0.000  -0.003* -0.007* -0.006* -0.003 1/6 0.00/1.00/0.00
+         Guard value: CADENCE-R - ER-XGB +0.000  +0.000  -0.000  +0.003* +0.007* +0.007* +0.003 4/6 0.00/1.00/0.00
+           Guard value: CADENCE-H - H-ng +0.008  +0.000  +0.000  +0.003* +0.006* +0.006* +0.004 5/6 0.00/1.00/0.00
+      Guard value (no buffer): B - Naive +0.060* +0.000  +0.000  +0.137* +0.061* +0.020* +0.046 4/6 0.00/0.04/0.95
+        Rehearsal: CADENCE-R - CADENCE-B +0.670* +0.610* +0.598* +0.063* +0.012  -0.001  +0.325 5/6 0.00/0.02/0.98
+               Rehearsal: ER-XGB - Naive +0.730* +0.610* +0.598* +0.197* +0.066* +0.013* +0.369 6/6 0.00/0.00/1.00
+                      Gate - fixed w=0.3 +0.125* +0.179* +0.063* +0.087* +0.027* +0.014  +0.082 6/6 0.00/0.00/1.00
+                      Gate - fixed w=0.5 -0.451* -0.134* -0.364* +0.007* +0.004  -0.001  -0.156 2/6 0.80/0.20/0.00
+                   Gate - hard selection +0.015  -0.019  +0.056* +0.000  -0.000  -0.000  +0.009 3/6 0.00/0.80/0.20
+                              Gate - DWM -0.463* -0.051  -0.253* +0.000  -0.000  -0.000  -0.128 1/6 0.80/0.20/0.00
+                 Gate - batch expert (R) -0.485* -0.417* -0.508* +0.000  -0.000  -0.000  -0.235 1/6 0.80/0.20/0.00
+              Gate - online expert (ARF) +0.201* +0.180* +0.081* +0.367* +0.190* +0.159* +0.196 6/6 0.00/0.00/1.00
+                        Gate - CADENCE-B +0.185* +0.193* +0.090* +0.063* +0.012  -0.001  +0.090 5/6 0.00/0.02/0.98
+                  Retention gate: HR - H +0.424* +0.400* +0.432* -0.004  +0.003  -0.003  +0.209 4/6 0.00/0.20/0.80
 
-Friedman 14 fair arms x 6 datasets chi2=14.90 p=0.314
-{'CADENCE-H': 4.67, 'HardSel': 5.42, 'CADENCE-HR': 5.42, 'FixW-0.5': 5.83, 'CADENCE-H-ng': 6.17, 'CADENCE-B': 7.0, 'DWM': 7.42, 'CADENCE-R': 7.92, 'FixW-0.3': 8.0, 'Naive-XGB': 8.67, 'Static-XGB': 9.0, 'ARF': 9.33, 'ER-XGB': 9.5, 'PWPAE-fair': 10.67}
-accept rate: {'CADENCE-B': {'mean': 0.598, 'sum': 287, 'count': 480}, 'CADENCE-H': {'mean': 0.752, 'sum': 361, 'count': 480}, 'CADENCE-H-ng': {'mean': 1.0, 'sum': 480, 'count': 480}, 'CADENCE-HR': {'mean': 0.727, 'sum': 349, 'count': 480}, 'CADENCE-R': {'mean': 0.752, 'sum': 361, 'count': 480}, 'CADENCE-R-leaky': {'mean': 1.0, 'sum': 480, 'count': 480}, 'DWM': {'mean': 0.752, 'sum': 361, 'count': 480}, 'ER-XGB': {'mean': 1.0, 'sum': 480, 'count': 480}, 'FixW-0.3': {'mean': 0.752, 'sum': 361, 'count': 480}, 'FixW-0.5': {'mean': 0.752, 'sum': 361, 'count': 480}, 'HardSel': {'mean': 0.752, 'sum': 361, 'count': 480}, 'Naive-XGB': {'mean': 1.0, 'sum': 480, 'count': 480}}
-best single constant: f1_fix04 0.5319 gate 0.5308
-best constant per dataset: {'CICIDS2017': ('03', 0.596), 'Edge_IIoTset': ('08', 0.21), 'TON_IoT': ('00', 0.339), 'UNSW_NB15': ('06', 0.542), 'IoT23': ('06', 0.707), 'MQTTset': ('08', 0.897)}
-leave-one-dataset-out constant: ['04', '04', '04', '03', '03', '04'] mean F1 0.5235
+Friedman 14 fair arms x 6 datasets chi2=12.90 p=0.456
+{'HardSel': 4.67, 'CADENCE-H': 5.33, 'FixW-0.5': 5.67, 'CADENCE-B': 6.25, 'DWM': 6.67, 'CADENCE-HR': 7.0, 'CADENCE-R': 7.33, 'CADENCE-H-ng': 7.67, 'FixW-0.3': 7.83, 'Naive-XGB': 8.67, 'ARF': 9.0, 'Static-XGB': 9.17, 'ER-XGB': 9.25, 'PWPAE-fair': 10.5}
+accept rate: {'CADENCE-B': {'mean': 0.577, 'sum': 277, 'count': 480}, 'CADENCE-H': {'mean': 0.677, 'sum': 325, 'count': 480}, 'CADENCE-H-ng': {'mean': 1.0, 'sum': 480, 'count': 480}, 'CADENCE-HR': {'mean': 0.698, 'sum': 335, 'count': 480}, 'CADENCE-R': {'mean': 0.677, 'sum': 325, 'count': 480}, 'CADENCE-R-leaky': {'mean': 0.994, 'sum': 477, 'count': 480}, 'DWM': {'mean': 0.677, 'sum': 325, 'count': 480}, 'ER-XGB': {'mean': 1.0, 'sum': 480, 'count': 480}, 'FixW-0.3': {'mean': 0.677, 'sum': 325, 'count': 480}, 'FixW-0.5': {'mean': 0.677, 'sum': 325, 'count': 480}, 'HardSel': {'mean': 0.677, 'sum': 325, 'count': 480}, 'Naive-XGB': {'mean': 1.0, 'sum': 480, 'count': 480}}
+best single constant: f1_fix04 0.5377 gate 0.5306
+best constant per dataset: {'CICIDS2017': ('03', 0.596), 'Edge_IIoTset': ('09', 0.215), 'TON_IoT': ('00', 0.345), 'UNSW_NB15': ('06', 0.555), 'IoT23': ('06', 0.707), 'MQTTset': ('06', 0.925)}
+leave-one-dataset-out constant: ['04', '04', '04', '03', '03', '03'] mean F1 0.5271
 
 ============================== main_natural ==============================
 
 -- f1 paired difference (* = 95% seed CI excludes 0); last col P(worse/equal within .01/better)
                                 contrast CICIDS2 Edge_II TON_IoT UNSW_NB   IoT23 MQTTset   mean  >0          Bayes
-Label timing: interleaved - fair (PWPAE) +0.123* +0.398* +0.467* +0.126* +0.012  +0.006  +0.189 6/6 0.00/0.02/0.98
-            Guard leak: leaky - disjoint -0.005  +0.000  -0.000  -0.000  -0.001  -0.004* -0.002 0/6 0.00/1.00/0.00
-         Guard value: CADENCE-R - ER-XGB +0.006  +0.000  +0.000  +0.002  +0.001  +0.004* +0.002 5/6 0.00/1.00/0.00
-           Guard value: CADENCE-H - H-ng +0.002  +0.000  +0.000  +0.001  +0.001  +0.003* +0.001 5/6 0.00/1.00/0.00
-      Guard value (no buffer): B - Naive -0.001  +0.000  -0.006  +0.050* +0.047* +0.007* +0.016 3/6 0.00/0.51/0.49
-        Rehearsal: CADENCE-R - CADENCE-B -0.161* -0.000  -0.236* +0.031* +0.037* +0.002  -0.055 3/6 0.60/0.10/0.30
-               Rehearsal: ER-XGB - Naive -0.169* -0.000  -0.242* +0.079* +0.082* +0.006* -0.041 3/6 0.60/0.10/0.30
-                      Gate - fixed w=0.3 -0.055* -0.002* -0.100* +0.070* +0.095* +0.004* +0.002 3/6 0.43/0.13/0.44
-                      Gate - fixed w=0.5 -0.030  -0.001  +0.045* +0.004  +0.006  -0.001  +0.004 3/6 0.15/0.71/0.14
-                   Gate - hard selection +0.039* -0.006* +0.004* +0.000  +0.000  +0.001  +0.006 5/6 0.00/0.85/0.15
-                              Gate - DWM +0.022* -0.013* +0.001  +0.000  +0.000  +0.001  +0.002 5/6 0.00/0.90/0.10
-                 Gate - batch expert (R) +0.141* -0.014* +0.157* +0.000  +0.000  +0.001  +0.047 5/6 0.01/0.48/0.51
-              Gate - online expert (ARF) -0.035  -0.001  -0.101* +0.171* +0.198* +0.038* +0.045 3/6 0.20/0.02/0.78
-                        Gate - CADENCE-B -0.020  -0.015* -0.080* +0.031* +0.037* +0.003  -0.007 3/6 0.45/0.29/0.27
-                  Retention gate: HR - H -0.042* +0.015* -0.109* +0.002  +0.003  -0.000  -0.022 3/6 0.51/0.48/0.01
+Label timing: interleaved - fair (PWPAE) +0.123* +0.401* +0.487* +0.124* +0.012  +0.012  +0.193 6/6 0.00/0.00/1.00
+            Guard leak: leaky - disjoint -0.005  +0.000  +0.000  -0.002  -0.001  -0.007* -0.003 0/6 0.00/1.00/0.00
+         Guard value: CADENCE-R - ER-XGB +0.006  +0.000  +0.000  +0.004  +0.001  +0.008* +0.003 4/6 0.00/1.00/0.00
+           Guard value: CADENCE-H - H-ng +0.002  +0.000  +0.000  +0.004  +0.001  +0.008* +0.003 4/6 0.00/1.00/0.00
+      Guard value (no buffer): B - Naive -0.001  +0.000  -0.006  +0.048* +0.047* +0.014* +0.017 3/6 0.00/0.44/0.56
+        Rehearsal: CADENCE-R - CADENCE-B -0.161* -0.001  -0.253* +0.037* +0.037* +0.000  -0.057 3/6 0.60/0.10/0.30
+               Rehearsal: ER-XGB - Naive -0.169* -0.001  -0.259* +0.080* +0.082* +0.007* -0.043 3/6 0.60/0.10/0.30
+                      Gate - fixed w=0.3 -0.055* -0.001  -0.076* +0.070* +0.095* +0.014  +0.008 3/6 0.37/0.10/0.54
+                      Gate - fixed w=0.5 -0.030  -0.000  +0.043  -0.000  +0.006  -0.001  +0.003 2/6 0.15/0.71/0.14
+                   Gate - hard selection +0.039* -0.001  +0.002  +0.002  +0.000  +0.000  +0.007 5/6 0.00/0.85/0.15
+                              Gate - DWM +0.022* -0.011* +0.022  +0.004  +0.000  +0.000  +0.006 5/6 0.00/0.65/0.35
+                 Gate - batch expert (R) +0.141* -0.012* +0.191* +0.001  +0.000  +0.000  +0.054 5/6 0.01/0.48/0.51
+              Gate - online expert (ARF) -0.035  -0.001  -0.084* +0.181* +0.198* +0.153* +0.069 3/6 0.13/0.01/0.86
+                        Gate - CADENCE-B -0.020  -0.013* -0.062* +0.037* +0.037* +0.000  -0.003 3/6 0.44/0.21/0.34
+                  Retention gate: HR - H -0.042* +0.013* -0.114* +0.002  +0.003  +0.000  -0.023 4/6 0.51/0.48/0.01
 
 -- ret_hist paired difference (* = 95% seed CI excludes 0); last col P(worse/equal within .01/better)
                                 contrast CICIDS2 Edge_II TON_IoT UNSW_NB   IoT23 MQTTset   mean  >0          Bayes
-Label timing: interleaved - fair (PWPAE) +0.001  -0.005* -0.010* +0.008  -0.002  +0.000  -0.001 3/6 0.00/1.00/0.00
-            Guard leak: leaky - disjoint +0.000  +0.000  -0.000  -0.017* -0.003  -0.002  -0.004 1/6 0.01/0.99/0.00
-         Guard value: CADENCE-R - ER-XGB -0.000  +0.000  +0.000  +0.018* +0.004  +0.003  +0.004 4/6 0.00/0.98/0.02
-           Guard value: CADENCE-H - H-ng +0.015  +0.000  +0.000  +0.019* +0.004  +0.002  +0.007 5/6 0.00/0.94/0.06
-      Guard value (no buffer): B - Naive -0.000  +0.000  +0.001  +0.080* +0.061* +0.006* +0.025 4/6 0.00/0.51/0.49
-        Rehearsal: CADENCE-R - CADENCE-B +0.630* +0.090* +0.680* +0.157* +0.036* +0.002  +0.266 6/6 0.00/0.01/0.99
-               Rehearsal: ER-XGB - Naive +0.631* +0.090* +0.681* +0.219* +0.093* +0.005* +0.286 6/6 0.00/0.01/0.99
-                      Gate - fixed w=0.3 +0.193* +0.067* +0.114* +0.171* +0.090* +0.002  +0.106 6/6 0.00/0.01/0.99
-                      Gate - fixed w=0.5 -0.094* -0.026* -0.297* +0.014  +0.003  -0.000  -0.067 2/6 0.78/0.21/0.01
-                   Gate - hard selection -0.065* +0.006  -0.008  +0.008  +0.000  +0.001  -0.010 4/6 0.15/0.85/0.00
-                              Gate - DWM +0.026  +0.000  +0.009  +0.001* +0.000  +0.001  +0.006 6/6 0.00/0.85/0.15
-                 Gate - batch expert (R) -0.424* -0.024* -0.551* +0.001* +0.000  +0.001  -0.166 3/6 0.80/0.20/0.00
-              Gate - online expert (ARF) +0.199* +0.090* +0.121* +0.355* +0.210* +0.036* +0.169 6/6 0.00/0.00/1.00
-                        Gate - CADENCE-B +0.206* +0.066* +0.129* +0.158* +0.036* +0.003  +0.100 6/6 0.00/0.01/0.99
-                  Retention gate: HR - H +0.111* +0.044* +0.299* -0.000  +0.001  +0.001  +0.076 5/6 0.00/0.20/0.80
+Label timing: interleaved - fair (PWPAE) +0.001  -0.008* -0.012* +0.007  -0.002  +0.007  -0.001 3/6 0.00/1.00/0.00
+            Guard leak: leaky - disjoint +0.000  +0.000  +0.000  -0.010* -0.003  -0.008* -0.003 1/6 0.00/1.00/0.00
+         Guard value: CADENCE-R - ER-XGB -0.000  +0.000  +0.000  +0.012  +0.004  +0.008* +0.004 3/6 0.00/1.00/0.00
+           Guard value: CADENCE-H - H-ng +0.015  +0.000  +0.000  +0.012* +0.004  +0.008* +0.007 4/6 0.00/0.97/0.03
+      Guard value (no buffer): B - Naive -0.000  +0.000  +0.001  +0.069* +0.061* +0.016* +0.024 4/6 0.00/0.44/0.56
+        Rehearsal: CADENCE-R - CADENCE-B +0.630* +0.091* +0.685* +0.162* +0.036* +0.001  +0.268 6/6 0.00/0.01/0.99
+               Rehearsal: ER-XGB - Naive +0.631* +0.091* +0.685* +0.219* +0.093* +0.009* +0.288 6/6 0.00/0.01/0.99
+                      Gate - fixed w=0.3 +0.193* +0.068* +0.084* +0.163* +0.090* +0.012  +0.102 6/6 0.00/0.00/1.00
+                      Gate - fixed w=0.5 -0.094* -0.027* -0.297* +0.004  +0.003  -0.002  -0.069 2/6 0.80/0.20/0.00
+                   Gate - hard selection -0.065* +0.020* -0.014  +0.007  +0.000  +0.001* -0.009 4/6 0.26/0.64/0.10
+                              Gate - DWM +0.026  +0.003  -0.020  +0.007  +0.000  +0.001* +0.003 5/6 0.01/0.87/0.11
+                 Gate - batch expert (R) -0.424* -0.026* -0.583* +0.002* +0.000  +0.001* -0.172 3/6 0.80/0.20/0.00
+              Gate - online expert (ARF) +0.199* +0.090* +0.092* +0.346* +0.210* +0.146* +0.180 6/6 0.00/0.00/1.00
+                        Gate - CADENCE-B +0.206* +0.066* +0.102* +0.163* +0.036* +0.002  +0.096 6/6 0.00/0.01/0.99
+                  Retention gate: HR - H +0.111* +0.041* +0.336* +0.004  +0.001  -0.000  +0.082 5/6 0.00/0.20/0.80
 
-Friedman 14 fair arms x 6 datasets chi2=10.82 p=0.626
-{'CADENCE-HR': 4.83, 'CADENCE-H': 5.42, 'DWM': 6.08, 'HardSel': 6.83, 'CADENCE-B': 6.92, 'CADENCE-R': 7.0, 'FixW-0.5': 7.0, 'FixW-0.3': 7.5, 'Naive-XGB': 7.75, 'CADENCE-H-ng': 7.92, 'ARF': 8.67, 'ER-XGB': 9.25, 'PWPAE-fair': 9.5, 'Static-XGB': 10.33}
-accept rate: {'CADENCE-B': {'mean': 0.673, 'sum': 323, 'count': 480}, 'CADENCE-H': {'mean': 0.706, 'sum': 339, 'count': 480}, 'CADENCE-H-ng': {'mean': 1.0, 'sum': 480, 'count': 480}, 'CADENCE-HR': {'mean': 0.717, 'sum': 344, 'count': 480}, 'CADENCE-R': {'mean': 0.706, 'sum': 339, 'count': 480}, 'CADENCE-R-leaky': {'mean': 0.979, 'sum': 470, 'count': 480}, 'DWM': {'mean': 0.706, 'sum': 339, 'count': 480}, 'ER-XGB': {'mean': 1.0, 'sum': 480, 'count': 480}, 'FixW-0.3': {'mean': 0.706, 'sum': 339, 'count': 480}, 'FixW-0.5': {'mean': 0.706, 'sum': 339, 'count': 480}, 'HardSel': {'mean': 0.706, 'sum': 339, 'count': 480}, 'Naive-XGB': {'mean': 1.0, 'sum': 480, 'count': 480}}
-best single constant: f1_fix04 0.5962 gate 0.5828
-best constant per dataset: {'CICIDS2017': ('04', 0.74), 'Edge_IIoTset': ('10', 0.55), 'TON_IoT': ('00', 0.453), 'UNSW_NB15': ('07', 0.385), 'IoT23': ('07', 0.657), 'MQTTset': ('06', 0.896)}
-leave-one-dataset-out constant: ['04', '04', '05', '04', '04', '04'] mean F1 0.5736
+Friedman 14 fair arms x 6 datasets chi2=10.15 p=0.682
+{'CADENCE-HR': 5.0, 'CADENCE-H': 5.83, 'FixW-0.5': 6.0, 'CADENCE-B': 6.33, 'DWM': 6.92, 'CADENCE-R': 7.25, 'HardSel': 7.25, 'Naive-XGB': 7.42, 'FixW-0.3': 7.5, 'CADENCE-H-ng': 8.08, 'ARF': 8.33, 'ER-XGB': 9.08, 'PWPAE-fair': 9.67, 'Static-XGB': 10.33}
+accept rate: {'CADENCE-B': {'mean': 0.665, 'sum': 319, 'count': 480}, 'CADENCE-H': {'mean': 0.694, 'sum': 333, 'count': 480}, 'CADENCE-H-ng': {'mean': 1.0, 'sum': 480, 'count': 480}, 'CADENCE-HR': {'mean': 0.685, 'sum': 329, 'count': 480}, 'CADENCE-R': {'mean': 0.694, 'sum': 333, 'count': 480}, 'CADENCE-R-leaky': {'mean': 0.979, 'sum': 470, 'count': 480}, 'DWM': {'mean': 0.694, 'sum': 333, 'count': 480}, 'ER-XGB': {'mean': 1.0, 'sum': 480, 'count': 480}, 'FixW-0.3': {'mean': 0.694, 'sum': 333, 'count': 480}, 'FixW-0.5': {'mean': 0.694, 'sum': 333, 'count': 480}, 'HardSel': {'mean': 0.694, 'sum': 333, 'count': 480}, 'Naive-XGB': {'mean': 1.0, 'sum': 480, 'count': 480}}
+best single constant: f1_fix04 0.6011 gate 0.5925
+best constant per dataset: {'CICIDS2017': ('04', 0.74), 'Edge_IIoTset': ('10', 0.55), 'TON_IoT': ('00', 0.453), 'UNSW_NB15': ('06', 0.396), 'IoT23': ('07', 0.657), 'MQTTset': ('06', 0.924)}
+leave-one-dataset-out constant: ['04', '04', '05', '04', '04', '04'] mean F1 0.584
 
-Preprocessing-leak fix, v10 - v4 on the same 3 seeds: f1 mean -0.0022 max|.| 0.0447 ; ret mean -0.0001 max|.| 0.1019
-{('ARF', 'IoT23'): 0.045, ('ARF', 'MQTTset'): 0.034, ('DWM', 'CICIDS2017'): 0.027, ('PWPAE-interleaved', 'MQTTset'): 0.019, ('ARF', 'UNSW_NB15'): 0.019, ('DWM', 'TON_IoT'): 0.019}
-Label timing: interleaved - fair (PWPAE)   v4 +0.274  v10(3 seeds) +0.282
-Guard leak: leaky - disjoint               v4 +0.001  v10(3 seeds) +0.000
-Guard value: CADENCE-R - ER-XGB            v4 -0.001  v10(3 seeds) -0.000
-Guard value: CADENCE-H - H-ng              v4 +0.000  v10(3 seeds) +0.001
-Guard value (no buffer): B - Naive         v4 +0.024  v10(3 seeds) +0.025
-Rehearsal: CADENCE-R - CADENCE-B           v4 -0.049  v10(3 seeds) -0.050
-Rehearsal: ER-XGB - Naive                  v4 -0.025  v10(3 seeds) -0.025
-Gate - DWM                                 v4 +0.035  v10(3 seeds) +0.046
-Gate - batch expert (R)                    v4 +0.047  v10(3 seeds) +0.052
-Gate - online expert (ARF)                 v4 +0.072  v10(3 seeds) +0.084
-Gate - CADENCE-B                           v4 -0.002  v10(3 seeds) +0.002
+Preprocessing-leak fix, v10 - v4 on the same 3 seeds: f1 mean -0.0009 max|.| 0.0900 ; ret mean +0.0014 max|.| 0.0916
+{('ARF', 'MQTTset'): 0.09, ('CADENCE-H', 'Edge_IIoTset'): 0.078, ('CADENCE-H-ng', 'Edge_IIoTset'): 0.078, ('ARF', 'IoT23'): 0.045, ('PWPAE-fair', 'MQTTset'): 0.045, ('PWPAE-interleaved', 'MQTTset'): 0.037}
+Label timing: interleaved - fair (PWPAE)   v4 +0.274  v10(3 seeds) +0.280
+Guard leak: leaky - disjoint               v4 +0.001  v10(3 seeds) -0.001
+Guard value: CADENCE-R - ER-XGB            v4 -0.001  v10(3 seeds) +0.001
+Guard value: CADENCE-H - H-ng              v4 +0.000  v10(3 seeds) +0.002
+Guard value (no buffer): B - Naive         v4 +0.024  v10(3 seeds) +0.024
+Rehearsal: CADENCE-R - CADENCE-B           v4 -0.049  v10(3 seeds) -0.053
+Rehearsal: ER-XGB - Naive                  v4 -0.025  v10(3 seeds) -0.030
+Gate - DWM                                 v4 +0.035  v10(3 seeds) +0.029
+Gate - batch expert (R)                    v4 +0.047  v10(3 seeds) +0.036
+Gate - online expert (ARF)                 v4 +0.072  v10(3 seeds) +0.088
+Gate - CADENCE-B                           v4 -0.002  v10(3 seeds) -0.017

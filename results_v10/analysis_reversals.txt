@@ -2,29 +2,29 @@
  main_balanced_cm.csv
       stream  pairs  sig. in both  opposite winner  of these >=.02 both best per-stage best whole-stream  Kendall tau
   CICIDS2017     91            32                8                    7       FixW-0.3        CADENCE-HR        -0.01
-Edge_IIoTset     91            36                0                    0      Naive-XGB         Naive-XGB         0.80
+Edge_IIoTset     91            27                0                    0      Naive-XGB         Naive-XGB         0.68
        IoT23     91            36                0                    0       FixW-0.5          FixW-0.5         0.98
-     MQTTset     91            38                0                    0     Static-XGB        Static-XGB         0.97
-     TON_IoT     91            31               12                   12      Naive-XGB            ER-XGB        -0.14
-   UNSW_NB15     91            45                0                    0     CADENCE-HR        CADENCE-HR         0.86
+     MQTTset     91            37                0                    0     Static-XGB        Static-XGB         0.98
+     TON_IoT     91            28               15                   12      Naive-XGB         CADENCE-R        -0.18
+   UNSW_NB15     91            41                0                    0       FixW-0.5          FixW-0.5         0.97
 
  main_natural_cm.csv
       stream  pairs  sig. in both  opposite winner  of these >=.02 both best per-stage best whole-stream  Kendall tau
   CICIDS2017     91            14                2                    2       FixW-0.3           HardSel        -0.01
-Edge_IIoTset     91            31                0                    0     CADENCE-HR         Naive-XGB         0.75
+Edge_IIoTset     91            27                0                    0      Naive-XGB        CADENCE-HR         0.61
        IoT23     91            49                0                    0     CADENCE-HR        CADENCE-HR         0.93
-     MQTTset     91            39                0                    0     Static-XGB        Static-XGB         1.00
-     TON_IoT     91            48               19                    8            ARF         CADENCE-R         0.03
-   UNSW_NB15     91            54                0                    0     CADENCE-HR        CADENCE-HR         0.98
+     MQTTset     91            35                0                    0     Static-XGB        Static-XGB         0.98
+     TON_IoT     91            38               19                   12            ARF            ER-XGB         0.06
+   UNSW_NB15     91            49                0                    0     CADENCE-HR        CADENCE-HR         0.82
 
  chrono_natural.csv
            stream  pairs  sig. in both  opposite winner  of these >=.02 both best per-stage best whole-stream  Kendall tau
 CICIDS2017_chrono     91             9                0                    0      CADENCE-H         Naive-XGB        -0.21
-   TON_IoT_chrono     91            23                0                    0       FixW-0.3          FixW-0.3         0.35
- UNSW_NB15_chrono     91            33                0                    0       FixW-0.5      CADENCE-H-ng         0.80
+   TON_IoT_chrono     91            17                0                    0       FixW-0.3          FixW-0.5         0.50
+ UNSW_NB15_chrono     91            36                0                    0       FixW-0.5          FixW-0.5         0.84
 
  chrono_balanced.csv
            stream  pairs  sig. in both  opposite winner  of these >=.02 both best per-stage best whole-stream  Kendall tau
 CICIDS2017_chrono     91            14                1                    0       FixW-0.3        CADENCE-HR         0.10
-   TON_IoT_chrono     91            53               28                   28       FixW-0.3        CADENCE-HR         0.11
- UNSW_NB15_chrono     91            49                0                    0     Static-XGB        Static-XGB         0.93
+   TON_IoT_chrono     91            38               13                   13       FixW-0.3         CADENCE-R         0.12
+ UNSW_NB15_chrono     91            51                0                    0     Static-XGB        Static-XGB         0.86
