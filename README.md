@@ -32,8 +32,17 @@ The printed output of every analysis is stored in `results_v10/analysis_*.txt`.
 | `code/tests/test_causality.py` | checks that no detector uses a label before its release |
 | `code/v4_ref/` | earlier code, used only by the regression check |
 | `results_v10/` | one row per seed, stage and detector; column `cm` is the confusion matrix (rows = true class) |
-| `logs/` | run logs of the main and capture-order experiments |
+| `code/noctowl_runner.py`, `run_noctowl.sh`, `noctowl_fidelity.py` | NOCTOWL with the authors' code under two label delays; the fidelity test compares the adapter with their `main.py` |
+| `results_numeric/` | three result files obtained with numeric columns only (robustness check) |
+| `logs/` | run logs; `v10_*.log` belong to the earlier runs with numeric columns only |
 | `results/` | results of an earlier three-seed version, used only by the regression check |
+
+## Text columns
+
+Text columns (protocol, service, connection state, ...) become integer codes that are fitted on training and calibration records only; an unseen value is coded -1. Two details matter for anyone who reuses these files:
+
+- `dtype == object` does not find text columns in pandas 3. The loader tests for non-numeric columns instead and gives the same arrays in pandas 2 and 3. Commits before January 2027 used numeric columns only.
+- The Edge-IIoTset file writes zero as `0` for some classes and `0.0` for others. Coding these strings as text would reveal the class, so numbers are read as numbers first.
 
 ## Stream orders
 
@@ -65,7 +74,8 @@ PWPAE is reimplemented from its published description.
 3. `bash run_v10b.sh --repeat` (second run with confusion matrices)
 4. Capture order: place the raw UNSW-NB15 files in `data/UNSW_NB15_full/`, the CICIDS2017 GeneratedLabelledFlows files in `data/CICIDS2017_raw/`, and set `TON_RAW` to the folder with `Network_dataset_1.csv` to `Network_dataset_23.csv`. Then `bash run_v10b.sh --prep` and `--chrono`.
 5. Controlled orders: `bash run_v10c.sh --full` (mixed order and new attacks), then `bash run_v10d.sh --full` (known attacks)
-6. SSF: download the [authors' repository](https://github.com/xinchen930/SSF-Strategic-Selection-and-Forgetting) as `code/ssf/SSF.zip`, then `bash run_ssf.sh --quick` and `--full`. Their code is not redistributed here.
+6. NOCTOWL: download the authors' repository (https://github.com/dtalab-unimore/NOCTOWL) as `code/NOCTOWL-main/`, then `bash run_noctowl.sh --quick` and `--full`. Their code is not redistributed here.
+7. SSF: download the [authors' repository](https://github.com/xinchen930/SSF-Strategic-Selection-and-Forgetting) as `code/ssf/SSF.zip`, then `bash run_ssf.sh --quick` and `--full`. Their code is not redistributed here.
 
 Main experiments: seeds 42, 123, 456, 789, 1011, 1213, 1415, 1617, 1819, 2021. Experiments on delay, update frequency, guard and labels: the first five.
 
